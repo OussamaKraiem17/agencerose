@@ -1,0 +1,2391 @@
+import placeholderImage from "@/assets/hero.jpg";
+
+export const apiUrl = import.meta.env["VITE_API_URL"] ?? "http://localhost:3000/api/v1";
+
+export type PropertyType =
+  | "Appartement"
+  | "Maison"
+  | "Villa"
+  | "Studio"
+  | "Terrain"
+  | "Bureau"
+  | "Local commercial"
+  | "Autre";
+
+export type Transaction = "vente" | "location" | "Neuf" | "Commercial";
+
+export interface Property {
+  id: string;
+  reference: string;
+  title: string;
+  transaction: Transaction;
+  type: PropertyType;
+  price: number;
+  surface: number;
+  rooms: number;
+  bedrooms: number;
+  bathrooms: number;
+  city: string;
+  district: string;
+  postalCode: string;
+  address: string;
+  lat: number;
+  lng: number;
+  energy: "A" | "B" | "C" | "D" | "E";
+  images: string[];
+  amenities: string[];
+  agencyId: string;
+  verified: boolean;
+  isNew: boolean;
+  publishedAt: string;
+  description: string;
+  currency: "USD" | "CDF";
+  yearBuilt?: number | null;
+  condition?: string | null;
+  agency?: {
+    id: string;
+    name: string;
+    address?: string | null;
+    description?: string | null;
+    logoUrl?: string | null;
+    publicPhone?: string | null;
+    publicEmail?: string | null;
+    websiteUrl?: string | null;
+    verificationStatus?: string;
+    partnershipStatus?: string;
+    listingsCount?: number;
+  } | null;
+  agent?: {
+    id: string;
+    userId?: string;
+    photoUrl?: string | null;
+    verificationStatus?: string;
+    name: string;
+    phone?: string | null;
+    email?: string | null;
+  } | null;
+}
+
+export interface SearchPropertiesParams {
+  page?: number;
+  limit?: number;
+  query?: string;
+  city?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minSurfaceArea?: number;
+  maxSurfaceArea?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  amenities?: string[];
+  isVerified?: boolean;
+  boundsNorth?: number;
+  boundsSouth?: number;
+  boundsEast?: number;
+  boundsWest?: number;
+  sortBy?: "price" | "createdAt" | "surfaceArea";
+  sortOrder?: "asc" | "desc";
+  transactionType?:
+    "SALE" | "RENTAL_LONG" | "RENTAL_SHORT" | "NEW_DEVELOPMENT" | "COMMERCIAL" | "INVESTMENT";
+  type?: "APARTMENT" | "HOUSE" | "VILLA" | "LAND" | "OFFICE" | "COMMERCIAL" | "LOT" | "OTHER";
+}
+
+export interface SearchPropertiesResult {
+  items: Property[];
+  total: number;
+  page: number;
+  limit: number;
+  clustered: boolean;
+}
+
+const transactionMap: Record<string, Transaction> = {
+  SALE: "vente",
+  RENTAL_LONG: "location",
+  RENTAL_SHORT: "location",
+  NEW_DEVELOPMENT: "Neuf",
+  COMMERCIAL: "vente",
+  INVESTMENT: "vente",
+};
+
+const typeMap: Record<string, PropertyType> = {
+  APARTMENT: "Appartement",
+  HOUSE: "Maison",
+  VILLA: "Villa",
+  LAND: "Terrain",
+  OFFICE: "Bureau",
+  COMMERCIAL: "Local commercial",
+  LOT: "Terrain",
+  OTHER: "Autre",
+};
+
+function normalizeAddress(raw: any) {
+  const parts = [
+    raw.address,
+    raw.avenue,
+    raw.landmark,
+    raw.commune,
+    raw.neighborhood,
+    raw.city,
+    raw.province,
+  ].filter(Boolean);
+  return parts.join(" • ") || "Adresse indisponible";
+}
+
+export function normalizeProperty(raw: any): Property {
+  const price = Number(raw.price ?? 0);
+  const surface =
+    raw.surfaceArea != null
+      ? Number(raw.surfaceArea)
+      : raw.landArea != null
+        ? Number(raw.landArea)
+        : 0;
+  const bedrooms = raw.bedrooms ?? 0;
+  const bathrooms = raw.bathrooms ?? 0;
+  const rooms = bedrooms || bathrooms || 1;
+  const images = Array.isArray(raw.media)
+    ? raw.media
+        .filter((item: any) => item?.type === "PHOTO" && item?.url)
+        .map((item: any) => item.url)
+    : [];
+  const agency = raw.agency
+    ? {
+        id: raw.agency.id,
+        name: raw.agency.name,
+        address: raw.agency.address,
+        description: raw.agency.description,
+        logoUrl: raw.agency.logoUrl,
+        publicPhone: raw.agency.publicPhone,
+        publicEmail: raw.agency.publicEmail,
+        websiteUrl: raw.agency.websiteUrl,
+        verificationStatus: raw.agency.verificationStatus,
+        partnershipStatus: raw.agency.partnershipStatus,
+        listingsCount: Number(raw.agency._count?.properties ?? 0),
+      }
+    : null;
+  const agent = raw.agent
+    ? {
+        id: raw.agent.id,
+        userId: raw.agent.user?.id,
+        photoUrl: raw.agent.photoUrl,
+        verificationStatus: raw.agent.verificationStatus,
+        name: [raw.agent.user?.firstName, raw.agent.user?.lastName].filter(Boolean).join(" "),
+        phone: raw.agent.user?.phone,
+        email: raw.agent.user?.email,
+      }
+    : null;
+
+  return {
+    id: raw.id,
+    reference: raw.reference ?? raw.id,
+    title: raw.title ?? "Bien immobilier",
+    transaction: transactionMap[raw.transactionType] ?? "vente",
+    type: typeMap[raw.type] ?? "Autre",
+    price,
+    surface,
+    rooms,
+    bedrooms,
+    bathrooms,
+    city: raw.city ?? raw.province ?? "Ville inconnue",
+    district: raw.commune || raw.neighborhood || raw.province || raw.city || "Quartier inconnu",
+    postalCode: raw.postalCode ?? "",
+    address: normalizeAddress(raw),
+    lat: raw.latitude != null ? Number(raw.latitude) : 0,
+    lng: raw.longitude != null ? Number(raw.longitude) : 0,
+    energy: raw.energy ?? "D",
+    images: images.length > 0 ? images : [placeholderImage],
+    amenities: Array.isArray(raw.amenities) ? raw.amenities : [],
+    agencyId: raw.agencyId ?? "unknown",
+    verified: Boolean(raw.isVerified),
+    isNew: Boolean(
+      raw.publishedAt &&
+      new Date(raw.publishedAt) > new Date(Date.now() - 1000 * 60 * 60 * 24 * 30),
+    ),
+    publishedAt: raw.publishedAt ?? raw.createdAt ?? new Date().toISOString(),
+    description: raw.description ?? "Description indisponible",
+    currency: raw.currency === "CDF" ? "CDF" : "USD",
+    yearBuilt: raw.yearBuilt,
+    condition: raw.condition,
+    agency,
+    agent,
+  };
+}
+
+export async function searchProperties(
+  params: SearchPropertiesParams = {},
+): Promise<SearchPropertiesResult> {
+  const url = new URL(`${apiUrl}/properties`);
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => url.searchParams.append(key, String(item)));
+      return;
+    }
+
+    url.searchParams.set(key, String(value));
+  });
+
+  const response = await fetch(url.toString(), {
+    headers: { Accept: "application/json" },
+  });
+
+  if (!response.ok) {
+    throw new Error(`API request failed with status ${response.status}`);
+  }
+
+  const json = await response.json();
+
+  return {
+    ...json,
+    items: Array.isArray(json.items) ? json.items.map(normalizeProperty) : [],
+  };
+}
+
+const ACCESS_TOKEN_KEY = "immo-rose:accessToken";
+const REFRESH_TOKEN_KEY = "immo-rose:refreshToken";
+let refreshPromise: Promise<AuthTokens> | null = null;
+
+export type AuthTokens = {
+  accessToken: string;
+  refreshToken: string;
+};
+
+function getStoredAccessToken() {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+function getStoredRefreshToken() {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function getAccessToken() {
+  return getStoredAccessToken();
+}
+
+export function setAuthSession(tokens: AuthTokens) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
+  window.localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+}
+
+export function clearAuthSession() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+async function parseApiResponse<T>(response: Response): Promise<T> {
+  const contentType = response.headers.get("content-type") || "";
+  const text = await response.text();
+
+  let payload: any;
+  if (contentType.includes("application/json")) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = text;
+    }
+  } else {
+    payload = text;
+  }
+
+  if (!response.ok) {
+    const message =
+      typeof payload === "object" && payload?.message
+        ? payload.message
+        : payload || response.statusText;
+    throw new Error(String(message));
+  }
+
+  return payload as T;
+}
+
+export async function refreshAuthSession() {
+  const refreshToken = getStoredRefreshToken();
+  if (!refreshToken) {
+    clearAuthSession();
+    throw new Error("Session expirée");
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${apiUrl}/auth/refresh`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ refreshToken }),
+    })
+      .then((response) => parseApiResponse<AuthTokens>(response))
+      .then((tokens) => {
+        setAuthSession(tokens);
+        return tokens;
+      })
+      .catch((error) => {
+        clearAuthSession();
+        throw error;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
+export async function authFetch<T>(
+  input: RequestInfo,
+  init: RequestInit = {},
+  allowRefresh = true,
+) {
+  const accessToken = getStoredAccessToken();
+  const headers = new Headers(init.headers ?? {});
+
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+
+  if (!headers.has("Accept")) {
+    headers.set("Accept", "application/json");
+  }
+
+  const response = await fetch(input, { ...init, headers });
+  if (response.status === 401 && allowRefresh && getStoredRefreshToken()) {
+    await refreshAuthSession();
+    return authFetch<T>(input, init, false);
+  }
+
+  if (response.status === 401) clearAuthSession();
+  return parseApiResponse<T>(response);
+}
+
+export async function loginUser(dto: { email: string; password: string }) {
+  const response = await fetch(`${apiUrl}/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(dto),
+  });
+
+  const data = await parseApiResponse<AuthTokens>(response);
+  setAuthSession(data);
+  return data;
+}
+
+export async function registerUser(dto: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+}) {
+  const response = await fetch(`${apiUrl}/auth/register`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(dto),
+  });
+
+  return parseApiResponse<any>(response);
+}
+
+export type CurrentUser = {
+  id: string;
+  email?: string | null;
+  phone?: string | null;
+  birthday?: string | null;
+  whatsapp?: string | null;
+  firstName: string;
+  lastName: string;
+  status?: "ACTIVE" | "SUSPENDED" | "PENDING_VERIFICATION" | "DELETED";
+  preferredLanguage: string;
+  preferredCurrency: "USD" | "CDF";
+  consentMarketing: boolean;
+  consentWhatsapp: boolean;
+  roles: string[];
+  isInternal?: boolean;
+  internalRole?: "MANAGER" | "MODERATOR" | "FINANCE" | "ADMIN" | "SUPER_ADMIN" | null;
+  agentProfile?: {
+    id: string;
+    agencyId?: string | null;
+    verificationStatus: string;
+    agency?: { id: string; name: string; partnershipStatus: string } | null;
+  } | null;
+  ownerProfile?: {
+    id: string;
+    verificationStatus: string;
+    properties?: Array<{ id: string }>;
+  } | null;
+};
+
+export async function getCurrentUser() {
+  return authFetch<CurrentUser>(`${apiUrl}/users/me`);
+}
+
+export type AgencyContext = {
+  agency: {
+    id: string;
+    name: string;
+    slug: string;
+    rccm?: string | null;
+    address?: string | null;
+    description?: string | null;
+    logoUrl?: string | null;
+    publicPhone?: string | null;
+    publicEmail?: string | null;
+    websiteUrl?: string | null;
+    zones: string[];
+    verificationStatus: string;
+    partnershipStatus: string;
+  };
+  member: {
+    id: string;
+    userId: string;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    role: string;
+    verificationStatus: string;
+  };
+  permissions: string[];
+  subscription: {
+    id: string;
+    plan: string;
+    status: string;
+    startDate: string;
+    endDate?: string | null;
+    renewalDate?: string | null;
+  } | null;
+  quotas: {
+    listings: { used: number; limit: number };
+    members: { used: number; limit: number };
+    monthlyLeads: { used: number; limit: number };
+  };
+};
+
+export function getAgencyContext() {
+  return authFetch<AgencyContext>(`${apiUrl}/agencies/me/context`);
+}
+
+export function getMyAgency() {
+  return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me`);
+}
+
+export function updateMyAgency(payload: Partial<AgencyContext["agency"]>) {
+  return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type AgencyLocation = {
+  id: string;
+  agencyId: string;
+  label: string;
+  address: string;
+  phone?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AgencyLocationPayload = Pick<AgencyLocation, "label" | "address"> & {
+  phone?: string;
+  latitude?: number;
+  longitude?: number;
+};
+
+export function getAgencyLocations() {
+  return authFetch<AgencyLocation[]>(`${apiUrl}/agencies/me/locations`);
+}
+
+export function createAgencyLocation(payload: AgencyLocationPayload) {
+  return authFetch<AgencyLocation>(`${apiUrl}/agencies/me/locations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAgencyLocation(id: string, payload: AgencyLocationPayload) {
+  return authFetch<AgencyLocation>(`${apiUrl}/agencies/me/locations/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAgencyLocation(id: string) {
+  return authFetch<{ success: boolean }>(`${apiUrl}/agencies/me/locations/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateAgencyLogo(logoUrl: string) {
+  return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me/logo`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ logoUrl }),
+  });
+}
+
+export function deleteAgencyLogo() {
+  return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me/logo`, { method: "DELETE" });
+}
+
+export type AgencyDashboard = {
+  period: string;
+  kpis: {
+    activeListings: number;
+    leads: number;
+    conversionRate: number;
+    quotas: AgencyContext["quotas"];
+  };
+  recentLeads: Array<{
+    id: string;
+    fullName?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    createdAt: string;
+    property?: { id: string; reference: string; title: string } | null;
+    agent?: { user: { firstName: string; lastName: string } } | null;
+  }>;
+  todayAppointments: Array<{
+    id: string;
+    requestedSlot: string;
+    confirmedSlot?: string | null;
+    status: string;
+    notes?: string | null;
+    property: { id: string; reference: string; title: string };
+    agent?: { user: { firstName: string; lastName: string } } | null;
+    client: { firstName: string; lastName: string };
+  }>;
+  lowQualityProperties: AgencyProperty[];
+};
+
+export type AgencyMember = {
+  id: string;
+  role: "ADMIN" | "MANAGER" | "AGENT";
+  status: "ACTIVE" | "SUSPENDED";
+  joinedAt: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+    status: string;
+  };
+};
+
+export type AgencyInvitation = {
+  id: string;
+  email: string;
+  role: AgencyMember["role"];
+  status: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+  expiresAt: string;
+  createdAt: string;
+};
+
+export type AgencyInvitationDetails = {
+  email: string;
+  role: AgencyMember["role"];
+  expiresAt: string;
+  agency: { id: string; name: string; logoUrl?: string | null };
+};
+
+export type AgencyProperty = {
+  id: string;
+  reference: string;
+  title: string;
+  status: string;
+  price: number | string;
+  currency: "USD" | "CDF";
+  commune?: string | null;
+  city?: string | null;
+  qualityScore?: number | null;
+  duplicateOfId?: string | null;
+  updatedAt: string;
+  media?: Array<{ id: string; type: string; url: string; order: number }>;
+  agent?: { user: { firstName: string; lastName: string } } | null;
+  _count?: { favorites?: number; leads?: number };
+};
+
+export type AgencyModerationEntry = {
+  id: string;
+  fromStatus?: string | null;
+  toStatus: string;
+  reason?: string | null;
+  changedAt: string;
+  property: { id: string; reference: string; title: string };
+};
+
+export function getAgencyDashboard(period = "30d") {
+  return authFetch<AgencyDashboard>(
+    `${apiUrl}/agencies/me/dashboard?period=${encodeURIComponent(period)}`,
+  );
+}
+
+export type AgencyLead = {
+  id: string;
+  fullName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  source: string;
+  status: "NEW" | "CONTACTED" | "FOLLOW_UP" | "CONVERTED" | "LOST";
+  score?: number | null;
+  createdAt: string;
+  property?: {
+    id: string;
+    reference: string;
+    title: string;
+    price?: number | string;
+    currency?: string;
+  } | null;
+  agent?: {
+    id: string;
+    user: { firstName: string; lastName: string; email?: string | null; phone?: string | null };
+  } | null;
+};
+
+export type AgencyContact = {
+  id: string;
+  type: "CLIENT" | "OWNER";
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+  notes?: string | null;
+  archivedAt?: string | null;
+  company?: string | null;
+  role?: string | null;
+  nationality?: string | null;
+  language?: string | null;
+  budgetMin?: number | string | null;
+  budgetMax?: number | string | null;
+  currency?: "USD" | "CDF" | null;
+  interest?: string | null;
+  preferredCommunes?: string[];
+  relationshipStrength?: string | null;
+  privateNotes?: string | null;
+  externalId?: string | null;
+  clientType?: string | null;
+  familySize?: number | null;
+  importantThings?: string | null;
+  requirementTransactionType?: string | null;
+  propertyTypeNeeded?: string | null;
+  urgency?: string | null;
+  preferredLocation?: string | null;
+  bedroomsNeeded?: string | null;
+  bathroomsNeeded?: string | null;
+  furnishedPreference?: string | null;
+  generatorPreference?: string | null;
+  parkingPreference?: string | null;
+  otherRequirements?: string | null;
+  leadSource?: string | null;
+  priority?: string | null;
+  salesStage?: string | null;
+  decisionMaker?: boolean | null;
+  nextFollowUpAt?: string | null;
+  preferredContact?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export function getAgencyLeads(
+  params: { status?: string; agentId?: string; page?: number; limit?: number } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/leads`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: AgencyLead[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export function getAgencyContacts(
+  params: { type?: AgencyContact["type"]; query?: string; page?: number; limit?: number } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/contacts`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: AgencyContact[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export function createAgencyContact(
+  payload: Record<string, unknown> & {
+    type: AgencyContact["type"];
+    fullName: string;
+  },
+) {
+  return authFetch<AgencyContact>(`${apiUrl}/crm/contacts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type InternalCrmClient = {
+  id: string;
+  fullName: string;
+  email?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  birthday?: string | null;
+  nationality?: string | null;
+  company?: string | null;
+  role?: string | null;
+  clientType?: string | null;
+  familySize?: number | null;
+  importantThings?: string | null;
+  requirementTransactionType?: string | null;
+  propertyTypeNeeded?: string | null;
+  urgency?: string | null;
+  preferredLocation?: string | null;
+  budgetMin?: number | string | null;
+  budgetMax?: number | string | null;
+  currency: "USD" | "CDF";
+  bedroomsNeeded?: number | null;
+  bathroomsNeeded?: number | null;
+  furnishedPreference?: string | null;
+  generatorPreference?: string | null;
+  parkingPreference?: string | null;
+  leadSource?: string | null;
+  priority?: string | null;
+  salesStage?: string | null;
+  decisionMaker: boolean;
+  nextFollowUpAt?: string | null;
+  preferredContact?: string | null;
+  notes?: string | null;
+  archivedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CreateInternalCrmClientPayload = Omit<
+  InternalCrmClient,
+  "id" | "createdAt" | "updatedAt" | "decisionMaker"
+> & { fullName: string; decisionMaker?: boolean };
+
+export function getInternalCrmClients(
+  params: { query?: string; page?: number; limit?: number } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/internal/clients`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: InternalCrmClient[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export type AdminCrmClient = InternalCrmClient & {
+  createdById: string;
+  createdBy?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+    internalRole?: string | null;
+  } | null;
+};
+
+export function getAdminCrmClients(
+  params: {
+    q?: string;
+    status?: "ALL" | "ACTIVE" | "ARCHIVED";
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/admin/crm-clients`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{
+    items: AdminCrmClient[];
+    total: number;
+    page: number;
+    limit: number;
+    counts: { all: number; active: number; archived: number };
+  }>(url.toString());
+}
+
+export function createInternalCrmClient(payload: CreateInternalCrmClientPayload) {
+  return authFetch<InternalCrmClient>(`${apiUrl}/crm/internal/clients`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateInternalCrmClient(
+  id: string,
+  payload: Partial<CreateInternalCrmClientPayload>,
+) {
+  return authFetch<InternalCrmClient>(`${apiUrl}/crm/internal/clients/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function archiveInternalCrmClient(id: string) {
+  return authFetch<{ id: string; archived: boolean }>(
+    `${apiUrl}/crm/internal/clients/${id}/archive`,
+    { method: "POST" },
+  );
+}
+
+export function getArchivedInternalCrmClients(query?: string) {
+  const url = new URL(`${apiUrl}/crm/internal/clients-archived`);
+  if (query?.trim()) url.searchParams.set("query", query.trim());
+  return authFetch<{ items: InternalCrmClient[]; total: number }>(url.toString());
+}
+
+export function restoreInternalCrmClient(id: string) {
+  return authFetch<InternalCrmClient>(`${apiUrl}/crm/internal/clients/${id}/restore`, {
+    method: "POST",
+  });
+}
+
+export function deleteInternalCrmClient(id: string) {
+  return authFetch<{ id: string; deleted: boolean }>(`${apiUrl}/crm/internal/clients/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export type ArchivedCrmProperty = {
+  id: string;
+  reference: string;
+  title: string;
+  type: string;
+  transactionType: string;
+  status: "ARCHIVED";
+  price: number | string;
+  currency: "USD" | "CDF";
+  city?: string | null;
+  commune?: string | null;
+  province?: string | null;
+  withdrawnAt?: string | null;
+  withdrawalReason?: string | null;
+  updatedAt: string;
+  media: Array<{ id: string; url: string }>;
+  owner?: {
+    user: { firstName: string; lastName: string; email?: string | null; phone?: string | null };
+  } | null;
+  agency?: { id: string; name: string } | null;
+  agent?: { user: { firstName: string; lastName: string } } | null;
+  statusHistory: Array<{
+    id: string;
+    fromStatus?: string | null;
+    reason?: string | null;
+    changedAt: string;
+  }>;
+};
+
+export function getArchivedCrmProperties() {
+  return authFetch<{ items: ArchivedCrmProperty[]; total: number }>(
+    `${apiUrl}/crm/internal/properties-archived`,
+  );
+}
+
+export function restoreArchivedCrmProperty(id: string) {
+  return authFetch<{ id: string; status: string }>(
+    `${apiUrl}/crm/internal/properties/${id}/restore`,
+    { method: "POST" },
+  );
+}
+
+export type InternalCrmOwnerProperty = {
+  id: string;
+  reference: string;
+  title: string;
+  type: string;
+  transactionType: string;
+  status: string;
+  price: number | string;
+  currency: "USD" | "CDF";
+  city?: string | null;
+  commune?: string | null;
+  province?: string | null;
+  media: Array<{ id: string; url: string }>;
+};
+
+export type InternalCrmOwner = {
+  id: string;
+  userId: string;
+  verificationStatus: string;
+  createdAt: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+    status: string;
+    createdAt: string;
+  };
+  properties: InternalCrmOwnerProperty[];
+};
+
+export type CreateInternalCrmOwnerPayload = {
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phone?: string;
+  password: string;
+  propertyIds: string[];
+};
+
+export type InternalCrmAvailableProperty = Omit<InternalCrmOwnerProperty, never>;
+
+export function getInternalCrmOwners() {
+  return authFetch<{ items: InternalCrmOwner[]; total: number }>(`${apiUrl}/crm/internal/owners`);
+}
+
+export function getAvailableOwnerProperties() {
+  return authFetch<{ items: InternalCrmAvailableProperty[]; total: number }>(
+    `${apiUrl}/crm/internal/owners/available-properties`,
+  );
+}
+
+export function createInternalCrmOwner(payload: CreateInternalCrmOwnerPayload) {
+  return authFetch<InternalCrmOwner>(`${apiUrl}/crm/internal/owners`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type MatchingProperty = {
+  id: string;
+  reference: string;
+  title: string;
+  type: string;
+  transactionType: string;
+  status: string;
+  price: number | string;
+  currency: "USD" | "CDF";
+  surfaceArea?: number | string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  amenities: string[];
+  province?: string | null;
+  city?: string | null;
+  commune?: string | null;
+  neighborhood?: string | null;
+  qualityScore?: number | null;
+  coverUrl?: string | null;
+};
+
+export type MatchingClient = Pick<
+  InternalCrmClient,
+  | "id"
+  | "fullName"
+  | "priority"
+  | "urgency"
+  | "salesStage"
+  | "preferredLocation"
+  | "propertyTypeNeeded"
+  | "requirementTransactionType"
+  | "budgetMin"
+  | "budgetMax"
+  | "currency"
+  | "bedroomsNeeded"
+  | "bathroomsNeeded"
+>;
+
+export type MatchFactor = {
+  key: string;
+  label: string;
+  clientValue: string | number | null;
+  propertyValue: string | number | null;
+  clientToProperty: { score: number; weight: number } | null;
+  propertyToClient: { score: number; weight: number } | null;
+  status: "MATCH" | "PARTIAL" | "MISMATCH" | "UNKNOWN";
+  explanation: string;
+  blocking?: boolean;
+};
+
+export type PropertyClientMatch = {
+  client: MatchingClient;
+  property: MatchingProperty;
+  eligible: boolean;
+  scores: {
+    clientToProperty: number;
+    propertyToClient: number;
+    global: number;
+    confidence: number;
+  };
+  strengths: string[];
+  warnings: string[];
+  blockers: string[];
+  missingData: string[];
+  factors: MatchFactor[];
+};
+
+export function getMatchingOptions() {
+  return authFetch<{ clients: MatchingClient[]; properties: MatchingProperty[] }>(
+    `${apiUrl}/crm/internal/matching/options`,
+  );
+}
+
+export function getPropertiesForClient(
+  clientId: string,
+  params: { limit?: number; minScore?: number } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/internal/matching/clients/${clientId}/properties`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  });
+  return authFetch<{
+    direction: "CLIENT_TO_PROPERTY";
+    client: MatchingClient;
+    matches: PropertyClientMatch[];
+    totalCandidates: number;
+  }>(url.toString());
+}
+
+export function getClientsForProperty(
+  propertyId: string,
+  params: { limit?: number; minScore?: number } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/internal/matching/properties/${propertyId}/clients`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  });
+  return authFetch<{
+    direction: "PROPERTY_TO_CLIENT";
+    property: MatchingProperty;
+    matches: PropertyClientMatch[];
+    totalCandidates: number;
+  }>(url.toString());
+}
+
+export function getClientPropertyMatch(clientId: string, propertyId: string) {
+  return authFetch<PropertyClientMatch>(
+    `${apiUrl}/crm/internal/matching/clients/${clientId}/properties/${propertyId}`,
+  );
+}
+
+export type InternalCrmNoteType =
+  "NOTE" | "OUTBOUND_CALL" | "INBOUND_CALL" | "WHATSAPP" | "MEETING" | "VISIT" | "EMAIL";
+
+export type InternalCrmNoteResult =
+  "ANSWERED" | "NO_ANSWER" | "CALL_BACK" | "INVALID_NUMBER" | "COMPLETED" | "OTHER";
+
+export type InternalCrmNote = {
+  id: string;
+  clientId: string;
+  propertyId?: string | null;
+  createdById: string;
+  type: InternalCrmNoteType;
+  result?: InternalCrmNoteResult | null;
+  summary: string;
+  nextAction?: string | null;
+  importantReminder?: string | null;
+  followUpAt?: string | null;
+  updatedStatus?: string | null;
+  occurredAt: string;
+  createdAt: string;
+  updatedAt: string;
+  client: Pick<
+    InternalCrmClient,
+    "id" | "fullName" | "phone" | "email" | "priority" | "salesStage"
+  >;
+  property?: Pick<MatchingProperty, "id" | "reference" | "title" | "commune" | "city"> | null;
+};
+
+export type InternalCrmNotePayload = {
+  clientId: string;
+  propertyId?: string | null;
+  type: InternalCrmNoteType;
+  result?: InternalCrmNoteResult | null;
+  summary: string;
+  nextAction?: string | null;
+  importantReminder?: string | null;
+  followUpAt?: string | null;
+  updatedStatus?: string | null;
+  occurredAt?: string;
+};
+
+export function getInternalCrmNotes(
+  params: {
+    clientId?: string;
+    propertyId?: string;
+    type?: InternalCrmNoteType;
+    result?: InternalCrmNoteResult;
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/internal/notes`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: InternalCrmNote[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export function createInternalCrmNote(payload: InternalCrmNotePayload) {
+  return authFetch<InternalCrmNote>(`${apiUrl}/crm/internal/notes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateInternalCrmNote(id: string, payload: Partial<InternalCrmNotePayload>) {
+  return authFetch<InternalCrmNote>(`${apiUrl}/crm/internal/notes/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteInternalCrmNote(id: string) {
+  return authFetch<{ id: string; deleted: boolean }>(`${apiUrl}/crm/internal/notes/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export type InternalCrmFollowUpType =
+  | "CALL"
+  | "WHATSAPP"
+  | "MEETING"
+  | "VISIT"
+  | "OWNER_CONFIRMATION"
+  | "PAYMENT_FOLLOW_UP"
+  | "GENERAL_REMINDER";
+
+export type InternalCrmFollowUpStatus = "PENDING" | "COMPLETED" | "POSTPONED" | "CANCELLED";
+
+export type InternalCrmFollowUp = {
+  id: string;
+  clientId: string;
+  propertyId?: string | null;
+  createdById: string;
+  type: InternalCrmFollowUpType;
+  status: InternalCrmFollowUpStatus;
+  reason: string;
+  result?: string | null;
+  dueAt: string;
+  completedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  client: Pick<
+    InternalCrmClient,
+    "id" | "fullName" | "phone" | "priority" | "urgency" | "salesStage"
+  >;
+  property?: Pick<MatchingProperty, "id" | "reference" | "title" | "commune" | "city"> | null;
+};
+
+export type InternalCrmFollowUpPayload = {
+  clientId: string;
+  propertyId?: string | null;
+  type: InternalCrmFollowUpType;
+  status?: InternalCrmFollowUpStatus;
+  reason: string;
+  result?: string | null;
+  dueAt: string;
+};
+
+export function getInternalCrmFollowUps(
+  params: {
+    clientId?: string;
+    type?: InternalCrmFollowUpType;
+    status?: InternalCrmFollowUpStatus;
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/crm/internal/follow-ups`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: InternalCrmFollowUp[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export type AdminCrmFollowUp = InternalCrmFollowUp & {
+  assignee?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+    internalRole?: string | null;
+  } | null;
+};
+
+export function getAdminCrmFollowUps(
+  params: {
+    q?: string;
+    assigneeId?: string;
+    status?: InternalCrmFollowUpStatus;
+    type?: InternalCrmFollowUpType;
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/admin/crm-follow-ups`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{
+    items: AdminCrmFollowUp[];
+    total: number;
+    page: number;
+    limit: number;
+    counts: { all: number; pending: number; overdue: number; completed: number; postponed: number };
+  }>(url.toString());
+}
+
+export type AdminCrmFollowUpOptions = {
+  members: Array<{
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+    internalRole?: string | null;
+  }>;
+  clients: Array<{ id: string; fullName: string; phone?: string | null; createdById: string }>;
+  properties: Array<{ id: string; reference: string; title: string }>;
+};
+
+export function getAdminCrmFollowUpOptions() {
+  return authFetch<AdminCrmFollowUpOptions>(`${apiUrl}/admin/crm-follow-ups/options`);
+}
+
+export type CreateAdminCrmFollowUpPayload = {
+  assigneeId: string;
+  clientId: string;
+  propertyId?: string | null;
+  type: InternalCrmFollowUpType;
+  reason: string;
+  dueAt: string;
+};
+
+export function createAdminCrmFollowUp(payload: CreateAdminCrmFollowUpPayload) {
+  return authFetch<AdminCrmFollowUp>(`${apiUrl}/admin/crm-follow-ups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createInternalCrmFollowUp(payload: InternalCrmFollowUpPayload) {
+  return authFetch<InternalCrmFollowUp>(`${apiUrl}/crm/internal/follow-ups`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateInternalCrmFollowUp(
+  id: string,
+  payload: Partial<InternalCrmFollowUpPayload>,
+) {
+  return authFetch<InternalCrmFollowUp>(`${apiUrl}/crm/internal/follow-ups/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteInternalCrmFollowUp(id: string) {
+  return authFetch<{ id: string; deleted: boolean }>(`${apiUrl}/crm/internal/follow-ups/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export type InternalCrmDashboardAction = {
+  id: string;
+  source: "FOLLOW_UP" | "MODERATION";
+  type: InternalCrmFollowUpType | "PROPERTY_REVIEW";
+  title: string;
+  dueAt: string;
+  overdue: boolean;
+  score: number;
+  client?: Pick<
+    InternalCrmClient,
+    "id" | "fullName" | "phone" | "email" | "whatsapp" | "priority" | "urgency" | "salesStage"
+  > | null;
+  property?: Pick<MatchingProperty, "id" | "reference" | "title" | "commune" | "city"> | null;
+};
+
+export type InternalCrmDashboard = {
+  scope: "mine" | "team";
+  kpis: {
+    activeClients: number;
+    hotLeads: number;
+    overdue: number;
+    dueToday: number;
+    visitsToday: number;
+    moderationPending: number;
+    publishedProperties: number;
+    notesToday: number;
+  };
+  pipeline: Array<{ stage: string; count: number }>;
+  actions: InternalCrmDashboardAction[];
+  recentActivity: InternalCrmNote[];
+  alerts: { clientsWithoutFollowUp: number; unassignedModeration: number };
+};
+
+export function getInternalCrmDashboard(scope: "mine" | "team" = "mine") {
+  return authFetch<InternalCrmDashboard>(`${apiUrl}/crm/internal/dashboard?scope=${scope}`);
+}
+
+export function deleteAgencyContact(id: string) {
+  return authFetch<{ deleted: boolean }>(`${apiUrl}/crm/contacts/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateAgencyLead(
+  id: string,
+  payload: { status?: AgencyLead["status"]; agentId?: string },
+) {
+  return authFetch<AgencyLead>(`${apiUrl}/crm/leads/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function createPublicLead(payload: {
+  propertyId: string;
+  source: string;
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  message?: string;
+}) {
+  return fetch(`${apiUrl}/crm/leads/public`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(payload),
+  }).then((response) => parseApiResponse<AgencyLead>(response));
+}
+
+type CrmPage<T> = { items: T[]; total: number; page: number; limit: number };
+export type AgencyDeal = {
+  id: string;
+  title?: string | null;
+  stage: string;
+  amount?: number | string | null;
+  currency?: string | null;
+  transactionType?: string | null;
+  depositPaid?: number | string | null;
+  balanceDue?: number | string | null;
+  expectedCloseAt?: string | null;
+  priority?: string | null;
+  notes?: string | null;
+  property: { id: string; reference: string; title: string };
+  contact?: AgencyContact | null;
+};
+export type AgencyViewing = {
+  id: string;
+  requestedSlot: string;
+  confirmedSlot?: string | null;
+  status: string;
+  notes?: string | null;
+  feedback?: string | null;
+  followUpAt?: string | null;
+  property: { id: string; reference: string; title: string };
+  clientContact?: AgencyContact | null;
+  client?: { firstName: string; lastName: string; email?: string | null } | null;
+};
+export type AgencyTask = {
+  id: string;
+  title: string;
+  description?: string | null;
+  priority: string;
+  status: string;
+  dueAt?: string | null;
+  outcome?: string | null;
+  contact?: AgencyContact | null;
+  deal?: { id: string; title?: string | null } | null;
+};
+export type AgencyCommission = {
+  id: string;
+  dealId: string;
+  amount: number | string;
+  currency: string;
+  agencyShare?: number | string | null;
+  agentShare?: number | string | null;
+  status: string;
+  dueDate?: string | null;
+  deal: {
+    title?: string | null;
+    property: { reference: string; title: string };
+    contact?: AgencyContact | null;
+  };
+  payments: Array<{ id: string; amount: number | string; method: string; paidAt?: string | null }>;
+};
+export type AgencyAttendance = {
+  id: string;
+  agentId: string;
+  date: string;
+  clockIn?: string | null;
+  clockOut?: string | null;
+  status: string;
+  leftOffice: boolean;
+  destination?: string | null;
+  tasksDone: number;
+  notes?: string | null;
+  agent: { user: { firstName: string; lastName: string; email: string } };
+};
+
+const crmList = <T>(path: string) => authFetch<CrmPage<T>>(`${apiUrl}/crm/${path}?limit=100`);
+const crmPost = <T>(path: string, payload: unknown, method = "POST") =>
+  authFetch<T>(`${apiUrl}/crm/${path}`, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+export const getAgencyDeals = () => crmList<AgencyDeal>("deals");
+export const createAgencyDeal = (payload: unknown) => crmPost<AgencyDeal>("deals", payload);
+export const updateAgencyDeal = (id: string, payload: unknown) =>
+  crmPost<AgencyDeal>(`deals/${id}`, payload, "PATCH");
+export const getAgencyViewings = () => crmList<AgencyViewing>("viewings");
+export const createAgencyViewing = (payload: unknown) =>
+  crmPost<AgencyViewing>("viewings", payload);
+export const updateAgencyViewing = (id: string, payload: unknown) =>
+  crmPost<AgencyViewing>(`viewings/${id}`, payload, "PATCH");
+export const getAgencyTasks = () => crmList<AgencyTask>("tasks");
+export const createAgencyTask = (payload: unknown) => crmPost<AgencyTask>("tasks", payload);
+export const updateAgencyTask = (id: string, payload: unknown) =>
+  crmPost<AgencyTask>(`tasks/${id}`, payload, "PATCH");
+export const getAgencyCommissions = () => crmList<AgencyCommission>("commissions");
+export const saveAgencyCommission = (dealId: string, payload: unknown) =>
+  crmPost<AgencyCommission>(`deals/${dealId}/commission`, payload);
+export const addAgencyCommissionPayment = (id: string, payload: unknown) =>
+  crmPost(`commissions/${id}/payments`, payload);
+export const getAgencyAttendance = () => crmList<AgencyAttendance>("attendance");
+export const saveAgencyAttendance = (payload: unknown) =>
+  crmPost<AgencyAttendance>("attendance", payload);
+
+export function getAgencyMembers() {
+  return authFetch<AgencyMember[]>(`${apiUrl}/agencies/me/members`);
+}
+
+export function getAgencyInvitations() {
+  return authFetch<AgencyInvitation[]>(`${apiUrl}/agencies/me/invitations`);
+}
+
+export function inviteAgencyMember(payload: { email: string; role: AgencyMember["role"] }) {
+  return authFetch<AgencyInvitation>(`${apiUrl}/agencies/me/invitations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getAgencyInvitation(token: string) {
+  return fetch(`${apiUrl}/agencies/invitations/${encodeURIComponent(token)}`, {
+    headers: { Accept: "application/json" },
+  }).then((response) => parseApiResponse<AgencyInvitationDetails>(response));
+}
+
+export function acceptAgencyInvitation(token: string) {
+  return authFetch<{
+    membership: AgencyMember;
+    agency: { id: string; name: string };
+  }>(`${apiUrl}/agencies/invitations/${encodeURIComponent(token)}/accept`, {
+    method: "POST",
+  });
+}
+
+export function resendAgencyInvitation(id: string) {
+  return authFetch<AgencyInvitation>(`${apiUrl}/agencies/me/invitations/${id}/resend`, {
+    method: "POST",
+  });
+}
+
+export function revokeAgencyInvitation(id: string) {
+  return authFetch<{ success: boolean }>(`${apiUrl}/agencies/me/invitations/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateAgencyMemberRole(id: string, role: AgencyMember["role"]) {
+  return authFetch<AgencyMember>(`${apiUrl}/agencies/me/members/${id}/role`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function updateAgencyMemberStatus(id: string, status: AgencyMember["status"]) {
+  return authFetch<AgencyMember>(`${apiUrl}/agencies/me/members/${id}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function removeAgencyMember(id: string) {
+  return authFetch<{ success: boolean }>(`${apiUrl}/agencies/me/members/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function getAgencyProperties(
+  params: {
+    status?: string;
+    agentId?: string;
+    duplicate?: boolean;
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/agencies/me/properties`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined) url.searchParams.set(key, String(value));
+  });
+  return authFetch<{ items: AgencyProperty[]; total: number; page: number; limit: number }>(
+    url.toString(),
+  );
+}
+
+export function getAgencyModerationHistory() {
+  return authFetch<AgencyModerationEntry[]>(`${apiUrl}/agencies/me/moderation-history`);
+}
+
+export function getAgencyPropertyDuplicates() {
+  return authFetch<AgencyProperty[]>(`${apiUrl}/agencies/me/property-duplicates`);
+}
+
+export function duplicateAgencyProperty(id: string) {
+  return authFetch<AgencyProperty>(`${apiUrl}/properties/${id}/duplicate`, { method: "POST" });
+}
+
+export function archiveAgencyProperty(id: string, reason?: string) {
+  return authFetch<AgencyProperty>(`${apiUrl}/properties/${id}/archive`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function deleteAgencyProperty(id: string) {
+  return authFetch<{ deleted: boolean; id: string }>(`${apiUrl}/properties/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function scheduleAgencyProperty(id: string, publishAt: string) {
+  return authFetch<AgencyProperty>(`${apiUrl}/properties/${id}/schedule-publication`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publishAt }),
+  });
+}
+
+export async function updateCurrentUser(
+  payload: Partial<
+    Pick<
+      CurrentUser,
+      | "firstName"
+      | "lastName"
+      | "phone"
+      | "preferredLanguage"
+      | "preferredCurrency"
+      | "consentMarketing"
+      | "consentWhatsapp"
+    >
+  >,
+) {
+  return authFetch<CurrentUser>(`${apiUrl}/users/me`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function logoutUser() {
+  const refreshToken = getStoredRefreshToken();
+
+  try {
+    if (refreshToken) {
+      await authFetch<void>(`${apiUrl}/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refreshToken }),
+      });
+    }
+  } finally {
+    clearAuthSession();
+  }
+}
+
+export type PropertyDraftPayload = {
+  reference: string;
+  title: string;
+  description?: string;
+  type: SearchPropertiesParams["type"];
+  transactionType: SearchPropertiesParams["transactionType"];
+  price: number;
+  pricePeriod?: string;
+  currency?: "USD" | "CDF";
+  surfaceArea?: number;
+  landArea?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  yearBuilt?: number;
+  amenities?: string[];
+  province?: string;
+  city?: string;
+  commune?: string;
+  neighborhood?: string;
+  avenue?: string;
+  landmark?: string;
+  exactLocationConsent?: boolean;
+};
+
+export async function ensureOwnerProfile() {
+  return authFetch<any>(`${apiUrl}/users/me/owner-profile`, { method: "POST" });
+}
+
+export async function createProperty(payload: PropertyDraftPayload) {
+  return authFetch<any>(`${apiUrl}/properties`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getMyPropertyDrafts() {
+  return authFetch<any[]>(`${apiUrl}/properties/me/drafts`);
+}
+
+export async function getPropertyById(propertyId: string) {
+  return authFetch<any>(`${apiUrl}/properties/${propertyId}`);
+}
+
+export async function updateProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
+  return authFetch<any>(`${apiUrl}/properties/${propertyId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitPropertyForVerification(propertyId: string) {
+  return authFetch<any>(`${apiUrl}/properties/${propertyId}/submit-verification`, {
+    method: "POST",
+  });
+}
+
+export async function addPropertyMedia(propertyId: string, url: string) {
+  return authFetch<any>(`${apiUrl}/properties/${propertyId}/media`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "PHOTO", url }),
+  });
+}
+
+export async function uploadPropertyPhotos(propertyId: string, files: File[]) {
+  const formData = new FormData();
+  files.forEach((file) => formData.append("files", file));
+  return authFetch<Array<{ id: string; url: string }>>(
+    `${apiUrl}/properties/${propertyId}/media/upload`,
+    { method: "POST", body: formData },
+  );
+}
+
+export async function removePropertyMediaByUrl(propertyId: string, url: string) {
+  return authFetch<{ success: boolean }>(`${apiUrl}/properties/${propertyId}/media`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
+}
+
+export async function addPropertyDocument(propertyId: string, url: string) {
+  return authFetch<any>(`${apiUrl}/properties/${propertyId}/documents`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: "OTHER", url }),
+  });
+}
+
+export async function getFavoritePropertyIds() {
+  const favorites = await authFetch<Array<{ propertyId: string }>>(
+    `${apiUrl}/properties/favorites/me`,
+  );
+  return favorites.map((favorite) => favorite.propertyId);
+}
+
+export type FavoriteRecord = {
+  id: string;
+  propertyId: string;
+  createdAt: string;
+  property: Property;
+};
+
+export async function getMyFavorites(): Promise<FavoriteRecord[]> {
+  const favorites = await authFetch<
+    Array<{
+      id: string;
+      propertyId: string;
+      createdAt: string;
+      property: Record<string, any>;
+    }>
+  >(`${apiUrl}/properties/favorites/me`);
+  return favorites.map((favorite) => ({
+    id: favorite["id"],
+    propertyId: favorite["propertyId"],
+    createdAt: favorite["createdAt"],
+    property: normalizeProperty(favorite["property"]),
+  }));
+}
+
+export type AppointmentStatus =
+  "REQUESTED" | "CONFIRMED" | "REFUSED" | "RESCHEDULED" | "CANCELLED" | "COMPLETED";
+
+export type Appointment = {
+  id: string;
+  propertyId: string;
+  requestedSlot: string;
+  confirmedSlot?: string | null;
+  status: AppointmentStatus;
+  notes?: string | null;
+  property: Property;
+};
+
+export async function getMyAppointments() {
+  const appointments = await authFetch<Array<Record<string, any>>>(`${apiUrl}/appointments/me`);
+  return appointments.map((appointment) => ({
+    ...appointment,
+    property: normalizeProperty(appointment["property"]),
+  })) as Appointment[];
+}
+
+export async function createAppointment(payload: {
+  propertyId: string;
+  requestedSlot: string;
+  notes?: string;
+}) {
+  const appointment = await authFetch<Record<string, any>>(`${apiUrl}/appointments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return { ...appointment, property: normalizeProperty(appointment["property"]) } as Appointment;
+}
+
+export async function cancelAppointment(appointmentId: string) {
+  return authFetch<Appointment>(`${apiUrl}/appointments/${appointmentId}/cancel`, {
+    method: "PATCH",
+  });
+}
+
+export type AdminAppointment = {
+  id: string;
+  propertyId: string;
+  requestedSlot: string;
+  confirmedSlot?: string | null;
+  status: AppointmentStatus;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  client?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+  } | null;
+  assignedInternalUser?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    internalRole?: string | null;
+  } | null;
+  property: {
+    id: string;
+    reference: string;
+    title: string;
+    city?: string | null;
+    commune?: string | null;
+    agency?: { id: string; name: string } | null;
+    media: Array<{ id: string; url: string }>;
+  };
+};
+
+export function getAdminAppointments(status?: AppointmentStatus) {
+  const url = new URL(`${apiUrl}/appointments/admin/all`);
+  if (status) url.searchParams.set("status", status);
+  return authFetch<{ items: AdminAppointment[]; total: number; requested: number }>(url.toString());
+}
+
+export function updateAdminAppointment(
+  appointmentId: string,
+  payload: {
+    status: AppointmentStatus;
+    confirmedSlot?: string;
+    notes?: string;
+    assignedInternalUserId?: string | null;
+  },
+) {
+  return authFetch<AdminAppointment>(`${apiUrl}/appointments/admin/${appointmentId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type AdminAppointmentAssignee = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  internalRole?: string | null;
+};
+
+export function getAdminAppointmentAssignees() {
+  return authFetch<AdminAppointmentAssignee[]>(`${apiUrl}/appointments/admin/assignees`);
+}
+
+export function getMyCrmAppointments() {
+  return authFetch<AdminAppointment[]>(`${apiUrl}/appointments/crm/mine`);
+}
+
+export function confirmCrmAppointment(appointmentId: string) {
+  return authFetch<AdminAppointment>(`${apiUrl}/appointments/crm/${appointmentId}/confirm`, {
+    method: "PATCH",
+  });
+}
+
+export type ConversationUser = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+};
+
+export type ConversationMessage = {
+  id: string;
+  senderId: string;
+  content: string;
+  attachmentUrl?: string | null;
+  createdAt: string;
+  readAt?: string | null;
+  sender?: ConversationUser;
+  isMine?: boolean;
+};
+
+export type ConversationSummary = {
+  id: string;
+  property: Property | null;
+  participants: ConversationUser[];
+  lastMessage: ConversationMessage | null;
+  unreadCount: number;
+  createdAt: string;
+};
+
+export type Conversation = ConversationSummary & { messages: ConversationMessage[] };
+
+function normalizeConversation(conversation: any): Conversation {
+  return {
+    ...conversation,
+    property: conversation.property ? normalizeProperty(conversation.property) : null,
+    messages: Array.isArray(conversation.messages) ? conversation.messages : [],
+  };
+}
+
+export async function getMyConversations() {
+  const conversations = await authFetch<Array<any>>(`${apiUrl}/messages/conversations`);
+  return conversations.map((conversation) => ({
+    ...conversation,
+    property: conversation.property ? normalizeProperty(conversation.property) : null,
+  })) as ConversationSummary[];
+}
+
+export async function getConversation(conversationId: string) {
+  return normalizeConversation(
+    await authFetch<any>(`${apiUrl}/messages/conversations/${conversationId}`),
+  );
+}
+
+export async function createConversation(payload: {
+  participantId: string;
+  propertyId?: string;
+  message: string;
+}) {
+  return authFetch<Conversation>(`${apiUrl}/messages/conversations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function sendMessage(conversationId: string, content: string) {
+  return authFetch<ConversationMessage>(
+    `${apiUrl}/messages/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content }),
+    },
+  );
+}
+
+export async function deleteConversation(conversationId: string) {
+  return authFetch<{ deleted: boolean }>(`${apiUrl}/messages/conversations/${conversationId}`, {
+    method: "DELETE",
+  });
+}
+
+export type NotificationPreferences = {
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  whatsappEnabled: boolean;
+  newMessageEnabled: boolean;
+  listingStatusEnabled: boolean;
+  appointmentReminderEnabled: boolean;
+};
+
+export async function getNotificationPreferences() {
+  return authFetch<NotificationPreferences>(`${apiUrl}/notifications/preferences`);
+}
+
+export async function updateNotificationPreferences(payload: Partial<NotificationPreferences>) {
+  return authFetch<NotificationPreferences>(`${apiUrl}/notifications/preferences`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  return authFetch<{ success: boolean }>(`${apiUrl}/users/me/change-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+export async function exportPersonalData() {
+  return authFetch<Record<string, any>>(`${apiUrl}/users/me/export`);
+}
+
+export async function deleteCurrentUser() {
+  const result = await authFetch<any>(`${apiUrl}/users/me`, { method: "DELETE" });
+  clearAuthSession();
+  return result;
+}
+
+export async function togglePropertyFavorite(propertyId: string) {
+  return authFetch<{ added?: boolean; removed?: boolean }>(
+    `${apiUrl}/properties/${propertyId}/favorite`,
+    { method: "POST" },
+  );
+}
+
+export type AdminDashboard = {
+  generatedAt: string;
+  period: { days: number; from: string; to: string };
+  properties: {
+    total: number;
+    active: number;
+    pending: number;
+    suspended: number;
+    duplicates: number;
+    publishedThisPeriod: number;
+    averageValidationHours: number;
+  };
+  users: { total: number; active: number; newThisPeriod: number; internal: number };
+  agencies: { total: number; active: number; pending: number; expiringSoon: number };
+  crm: {
+    leads: number;
+    appointments: number;
+    completedAppointments: number;
+    wonDeals: number;
+    conversionRate: number;
+  };
+  operations: {
+    openReports: number;
+    overdueTasks: number;
+    openTickets: number;
+    overdueTickets: number;
+  };
+  finance: { revenue: { USD: number; CDF: number }; pendingInvoices: number };
+  weeklyPublications: Array<{ week: string; from: string; count: number }>;
+  attention: {
+    pendingProperties: Array<{
+      id: string;
+      reference: string;
+      title: string;
+      status: string;
+      createdAt: string;
+    }>;
+    reports: Array<{
+      id: string;
+      reason: string;
+      comment?: string | null;
+      createdAt: string;
+      property: { id: string; reference: string; title: string };
+    }>;
+    supportTickets: Array<{
+      id: string;
+      subject: string;
+      category: string;
+      status: string;
+      slaDueAt?: string | null;
+      createdAt: string;
+    }>;
+    partnershipRequests: Array<{
+      id: string;
+      name: string;
+      partnershipStatus: string;
+      createdAt: string;
+    }>;
+  };
+  recentActivity: Array<{
+    id: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    createdAt: string;
+    actor?: { id: string; firstName: string; lastName: string; email?: string | null } | null;
+  }>;
+};
+
+export function getAdminDashboard(days = 30) {
+  return authFetch<AdminDashboard>(`${apiUrl}/admin/dashboard?days=${days}`);
+}
+
+export type AdminUserRecord = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  phone?: string | null;
+  status: string;
+  isInternal: boolean;
+  internalRole?: string | null;
+  createdAt: string;
+  roles: Array<{ role: string }>;
+};
+
+export function getAdminUsers(q?: string, role?: string) {
+  const url = new URL(`${apiUrl}/admin/users`);
+  if (q?.trim()) url.searchParams.set("q", q.trim());
+  if (role?.trim() && role !== "Tous") url.searchParams.set("role", role);
+  return authFetch<AdminUserRecord[]>(url.toString());
+}
+
+export type AdminAgencyRecord = {
+  id: string;
+  name: string;
+  partnershipStatus: string;
+  verificationStatus: string;
+  createdAt: string;
+  subscription?: { plan?: { name: string } | null; status?: string } | null;
+  _count: { agents: number; properties: number; members: number };
+};
+
+export function getAdminAgencies() {
+  return authFetch<AdminAgencyRecord[]>(`${apiUrl}/admin/agencies`);
+}
+
+export type CreateAdminAgencyPayload = {
+  agencyName: string;
+  firstName: string;
+  lastName: string;
+  email?: string;
+  phone?: string;
+  password: string;
+  rccm?: string;
+  address?: string;
+  publicPhone?: string;
+  publicEmail?: string;
+};
+
+export function createAdminAgency(payload: CreateAdminAgencyPayload) {
+  return authFetch<AdminAgencyRecord>(`${apiUrl}/admin/agencies`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type AdminAuditRecord = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  before?: unknown;
+  after?: unknown;
+  ipAddress?: string | null;
+  createdAt: string;
+  actor?: {
+    firstName?: string | null;
+    lastName?: string | null;
+    email?: string | null;
+    internalRole?: string | null;
+  } | null;
+};
+
+export function getAdminAudit(
+  params: {
+    q?: string;
+    scope?: "ALL" | "CRM";
+    category?: "ALL" | "CLIENT" | "NOTE" | "FOLLOW_UP" | "PROPERTY" | "OWNER";
+    period?: "ALL" | "TODAY" | "7D" | "30D";
+    page?: number;
+    limit?: number;
+  } = {},
+) {
+  const url = new URL(`${apiUrl}/admin/audit`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
+  });
+  return authFetch<{
+    items: AdminAuditRecord[];
+    total: number;
+    page: number;
+    limit: number;
+  }>(url.toString());
+}
+
+export function getAdminSupport() {
+  return authFetch<any[]>(`${apiUrl}/admin/support`);
+}
+
+export function getAdminReports() {
+  return authFetch<any[]>(`${apiUrl}/admin/reports`);
+}
+
+export function getAdminContent() {
+  return authFetch<any[]>(`${apiUrl}/admin/content`);
+}
+
+export function getAdminTasks() {
+  return authFetch<any[]>(`${apiUrl}/admin/tasks`);
+}
+
+export function getAdminModerationHistory() {
+  return authFetch<any[]>(`${apiUrl}/admin/moderation-history`);
+}
+
+export type InternalRole = "MANAGER" | "MODERATOR" | "FINANCE" | "ADMIN" | "SUPER_ADMIN";
+
+export type InternalStaffMember = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  internalRole: InternalRole;
+  status: "ACTIVE" | "SUSPENDED";
+  lastLoginAt: string | null;
+  createdAt: string;
+};
+
+export type InternalStaffInvitation = {
+  id: string;
+  email: string;
+  role: InternalRole;
+  status: "PENDING";
+  expiresAt: string;
+  createdAt: string;
+};
+
+export function getInternalStaff() {
+  return authFetch<{
+    members: InternalStaffMember[];
+    invitations: InternalStaffInvitation[];
+  }>(`${apiUrl}/admin/staff`);
+}
+
+export function inviteInternalStaff(email: string, role: InternalRole) {
+  return authFetch<InternalStaffInvitation>(`${apiUrl}/admin/staff/invitations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, role }),
+  });
+}
+
+export function resendInternalStaffInvitation(id: string) {
+  return authFetch<InternalStaffInvitation>(`${apiUrl}/admin/staff/invitations/${id}/resend`, {
+    method: "POST",
+  });
+}
+
+export function revokeInternalStaffInvitation(id: string) {
+  return authFetch<{ id: string; status: string }>(`${apiUrl}/admin/staff/invitations/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function updateInternalStaffRole(id: string, role: InternalRole) {
+  return authFetch<InternalStaffMember>(`${apiUrl}/admin/staff/${id}/role`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+  });
+}
+
+export function updateInternalStaffStatus(id: string, status: "ACTIVE" | "SUSPENDED") {
+  return authFetch<InternalStaffMember>(`${apiUrl}/admin/staff/${id}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function removeInternalStaff(id: string) {
+  return authFetch<{ id: string; status: string }>(`${apiUrl}/admin/staff/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export function getInternalStaffInvitation(token: string) {
+  return fetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}`, {
+    headers: { Accept: "application/json" },
+  }).then((response) =>
+    parseApiResponse<{
+      email: string;
+      role: InternalRole;
+      expiresAt: string;
+    }>(response),
+  );
+}
+
+export function acceptInternalStaffInvitation(
+  token: string,
+  payload: { firstName: string; lastName: string; password: string },
+) {
+  return fetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}/accept`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then((response) => parseApiResponse<InternalStaffMember>(response));
+}
+
+export type AdminPropertySubmission = {
+  id: string;
+  reference: string;
+  title: string;
+  description?: string | null;
+  type: string;
+  transactionType: string;
+  status: string;
+  price: number | string;
+  currency: "USD" | "CDF";
+  surfaceArea?: number | string | null;
+  landArea?: number | string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  city?: string | null;
+  commune?: string | null;
+  province?: string | null;
+  amenities: string[];
+  createdAt: string;
+  media: Array<{ id: string; type: string; url: string; order: number }>;
+  documents: Array<{ id: string; type: string; url: string; isPrivate: boolean }>;
+  owner?: {
+    user: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+  } | null;
+  agency?: {
+    id: string;
+    name: string;
+    partnershipStatus: string;
+    verificationStatus: string;
+  } | null;
+  agent?: {
+    user: { id: string; firstName: string; lastName: string; email?: string | null };
+  } | null;
+  statusHistory: Array<{
+    id: string;
+    fromStatus?: string | null;
+    toStatus: string;
+    reason?: string | null;
+    changedAt: string;
+  }>;
+  moderationAssigneeId?: string | null;
+  moderationAssignee?: ModerationAssignee | null;
+};
+
+export function getAdminPropertySubmissions(status = "PENDING_VERIFICATION") {
+  return authFetch<{
+    items: AdminPropertySubmission[];
+    total: number;
+    page: number;
+    limit: number;
+  }>(`${apiUrl}/admin/properties?status=${encodeURIComponent(status)}&limit=100`);
+}
+
+export function moderateAdminProperty(
+  propertyId: string,
+  payload: { status: "PUBLISHED" | "CORRECTION_REQUESTED" | "REJECTED"; reason?: string },
+) {
+  return authFetch<AdminPropertySubmission>(`${apiUrl}/admin/properties/${propertyId}/moderate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type ModerationAssignee = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  internalRole?: string | null;
+};
+
+export function assignAdminPropertyModeration(propertyId: string, assigneeId: string | null) {
+  return authFetch<{
+    id: string;
+    moderationAssigneeId: string | null;
+    moderationAssignee?: ModerationAssignee | null;
+  }>(`${apiUrl}/admin/properties/${propertyId}/assignment`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assigneeId }),
+  });
+}
+
+export function getCrmModerationProperties(status = "PENDING_VERIFICATION") {
+  const url = new URL(`${apiUrl}/crm/internal/moderation/properties`);
+  if (status) url.searchParams.set("status", status);
+  return authFetch<{ items: AdminPropertySubmission[]; total: number }>(url.toString());
+}
+
+export function moderateCrmProperty(
+  propertyId: string,
+  payload: { status: "PUBLISHED" | "CORRECTION_REQUESTED" | "REJECTED"; reason?: string },
+) {
+  return authFetch<AdminPropertySubmission>(
+    `${apiUrl}/crm/internal/moderation/properties/${propertyId}/decision`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+}

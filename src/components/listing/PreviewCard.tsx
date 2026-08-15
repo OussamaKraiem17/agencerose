@@ -1,0 +1,182 @@
+import {
+  Bath,
+  BedDouble,
+  Building2,
+  Calendar,
+  Clock3,
+  Mail,
+  MapPin,
+  Phone,
+  Ruler,
+} from "lucide-react";
+import placeholderImage from "@/assets/hero.jpg";
+
+const TYPE_LABELS: Record<string, string> = {
+  APARTMENT: "Appartement",
+  HOUSE: "Maison",
+  VILLA: "Villa",
+  LAND: "Terrain",
+  OFFICE: "Bureau",
+  COMMERCIAL: "Local commercial",
+  LOT: "Parcelle",
+  OTHER: "Bien immobilier",
+};
+
+interface PreviewCardProps {
+  property: any;
+}
+
+export function PreviewCard({ property }: PreviewCardProps) {
+  const photos = Array.isArray(property.media)
+    ? property.media
+        .filter((item: any) => item.type === "PHOTO" && item.url)
+        .map((item: any) => item.url)
+    : [];
+  const images = photos.length > 0 ? photos : [placeholderImage];
+  const location = [property.neighborhood, property.commune, property.city, property.province]
+    .filter(Boolean)
+    .join(", ");
+  const facts = [
+    property.surfaceArea && { icon: Ruler, label: `${Number(property.surfaceArea)} m2` },
+    property.bedrooms != null && { icon: BedDouble, label: `${property.bedrooms} chambre(s)` },
+    property.bathrooms != null && { icon: Bath, label: `${property.bathrooms} salle(s) de bain` },
+    property.yearBuilt && { icon: Calendar, label: `Construit en ${property.yearBuilt}` },
+  ].filter(Boolean) as Array<{ icon: typeof Ruler; label: string }>;
+
+  return (
+    <article className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
+      <div className="grid gap-1 sm:grid-cols-4 sm:grid-rows-2">
+        <img
+          src={images[0]}
+          alt="Vue principale du bien"
+          className="h-72 w-full object-cover sm:col-span-2 sm:row-span-2 sm:h-full"
+        />
+        {images.slice(1, 5).map((src: string, index: number) => (
+          <img
+            key={`${src}-${index}`}
+            src={src}
+            alt={`Vue ${index + 2} du bien`}
+            className="hidden h-40 w-full object-cover sm:block"
+          />
+        ))}
+      </div>
+
+      <div className="p-6 sm:p-10">
+        {property.status === "PENDING_VERIFICATION" && (
+          <div className="mb-8 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <Clock3 className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-semibold">En attente de verification</p>
+              <p className="mt-1 text-sm">
+                Cette annonce est privee pendant son controle par l'equipe AgenceRose.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+            {TYPE_LABELS[property.type] ?? "Bien immobilier"} ·{" "}
+            {property.transactionType === "SALE" ? "Vente" : "Location"}
+          </span>
+          {location && (
+            <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
+              <MapPin className="h-4 w-4" />
+              {location}
+            </span>
+          )}
+        </div>
+
+        <h1 className="text-2xl font-bold sm:text-3xl">{property.title}</h1>
+        <p className="mt-2 text-3xl font-bold text-primary">
+          {Number(property.price).toLocaleString("fr-FR")}{" "}
+          {property.currency === "CDF" ? "FC" : "$"}
+        </p>
+
+        {facts.length > 0 && (
+          <div className="mt-6 flex flex-wrap gap-3">
+            {facts.map((fact) => (
+              <span
+                key={fact.label}
+                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm"
+              >
+                <fact.icon className="h-4 w-4 text-primary" />
+                {fact.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <h2 className="mt-10 text-lg font-semibold">Description</h2>
+        <p className="mt-3 whitespace-pre-line leading-relaxed text-muted-foreground">
+          {property.description || "Aucune description renseignee."}
+        </p>
+
+        {Array.isArray(property.amenities) && property.amenities.length > 0 && (
+          <>
+            <h2 className="mt-8 text-lg font-semibold">Equipements et points forts</h2>
+            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+              {property.amenities.map((amenity: string) => (
+                <li key={amenity} className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                  {amenity}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {(property.agency || property.agent) && (
+          <div className="mt-10 rounded-2xl border border-border bg-background p-5">
+            <div className="flex items-center gap-3">
+              {property.agency?.logoUrl ? (
+                <img
+                  src={property.agency.logoUrl}
+                  alt=""
+                  className="size-12 rounded-xl border object-cover"
+                />
+              ) : (
+                <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <Building2 className="size-5" />
+                </span>
+              )}
+              <div>
+                <p className="font-semibold">
+                  {property.agency?.name ||
+                    [property.agent?.user?.firstName, property.agent?.user?.lastName]
+                      .filter(Boolean)
+                      .join(" ")}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {property.agency?.verificationStatus === "VERIFIED"
+                    ? "Agence vérifiée"
+                    : "Contact de l'annonce"}
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-3 text-sm">
+              {(property.agency?.publicPhone || property.agent?.user?.phone) && (
+                <a
+                  href={`tel:${property.agency?.publicPhone || property.agent?.user?.phone}`}
+                  className="inline-flex items-center gap-2 text-primary hover:underline"
+                >
+                  <Phone className="size-4" />{" "}
+                  {property.agency?.publicPhone || property.agent?.user?.phone}
+                </a>
+              )}
+              {(property.agency?.publicEmail || property.agent?.user?.email) && (
+                <a
+                  href={`mailto:${property.agency?.publicEmail || property.agent?.user?.email}`}
+                  className="inline-flex items-center gap-2 text-primary hover:underline"
+                >
+                  <Mail className="size-4" />{" "}
+                  {property.agency?.publicEmail || property.agent?.user?.email}
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
