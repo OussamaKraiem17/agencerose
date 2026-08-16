@@ -1,5 +1,5 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Check, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { pageMeta } from "@/features/crm/nav";
 import { WorkspaceActions } from "@/components/layout/workspace-actions";
 
@@ -25,10 +25,6 @@ export function Topbar() {
 
       <WorkspaceActions />
 
-      <div className="flex items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2 py-1.5 text-[11px] font-medium text-success">
-        <Check className="size-3.5" />
-        Enregistré · 11:24
-      </div>
     </header>
   );
 }

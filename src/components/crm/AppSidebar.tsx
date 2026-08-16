@@ -1,20 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { navGroups } from "@/features/crm/nav";
-import { getMyConversations } from "@/lib/api";
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const inbox = useQuery({
-    queryKey: ["crm", "messages"],
-    queryFn: getMyConversations,
-    refetchInterval: 30_000,
-  });
-  const unreadMessages = (inbox.data ?? []).reduce(
-    (total, thread) => total + thread.unreadCount,
-    0,
-  );
 
   return (
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
@@ -39,8 +28,6 @@ export function AppSidebar() {
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active = pathname === item.to;
-                const badge =
-                  item.to === "/crm/messages" ? unreadMessages || undefined : item.badge;
                 return (
                   <li key={item.to}>
                     <Link
@@ -54,22 +41,6 @@ export function AppSidebar() {
                     >
                       <item.icon className="size-[15px] shrink-0" strokeWidth={2} />
                       <span className="truncate">{item.label}</span>
-                      {badge !== undefined && (
-                        <span
-                          className={cn(
-                            "num ml-auto rounded px-1.5 py-px text-[10px] font-semibold tabular-nums",
-                            active
-                              ? "bg-sidebar-primary-foreground/20 text-sidebar-primary-foreground"
-                              : item.tone === "rouge"
-                                ? "bg-primary text-primary-foreground"
-                                : item.tone === "or"
-                                  ? "bg-gold text-gold-foreground"
-                                  : "bg-sidebar-accent text-sidebar-accent-foreground",
-                          )}
-                        >
-                          {badge}
-                        </span>
-                      )}
                     </Link>
                   </li>
                 );
