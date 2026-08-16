@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Pill, ScoreBadge, SectionCard, StatutAnnonceBadge } from "@/features/agency/components/ui";
+import { Pill, SectionCard, StatutAnnonceBadge } from "@/features/agency/components/ui";
 import {
   archiveAgencyProperty,
   deleteAgencyProperty,
@@ -65,6 +65,7 @@ const money = (property: AgencyProperty) =>
 
 function AnnoncesPage() {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const [scheduleTarget, setScheduleTarget] = useState<AgencyProperty | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AgencyProperty | null>(null);
   const [publishAt, setPublishAt] = useState("");
@@ -133,6 +134,9 @@ function AnnoncesPage() {
     );
   const items = (properties.data?.items ?? []).filter((item) => item.status !== "ARCHIVED");
   const active = items.filter((item) => item.status === "PUBLISHED").length;
+  const viewProperty = (propertyId: string) => {
+    void navigate({ to: "/apercu-annonce", search: { propertyId } });
+  };
   return (
     <>
       <Tabs defaultValue="annonces" className="space-y-4">
@@ -166,9 +170,7 @@ function AnnoncesPage() {
                   <TableRow>
                     <TableHead className="w-[320px]">Annonce</TableHead>
                     <TableHead>Statut</TableHead>
-                    <TableHead>Qualité</TableHead>
                     <TableHead className="text-right">Favoris</TableHead>
-                    <TableHead className="text-right">Contacts</TableHead>
                     <TableHead>Agent</TableHead>
                     <TableHead>Modifiée le</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
@@ -176,12 +178,23 @@ function AnnoncesPage() {
                 </TableHeader>
                 <TableBody>
                   {items.map((property) => (
-                    <TableRow key={property.id}>
+                    <TableRow
+                      key={property.id}
+                      tabIndex={0}
+                      className="cursor-pointer"
+                      onClick={() => viewProperty(property.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          viewProperty(property.id);
+                        }
+                      }}
+                    >
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <img
                             src={property.media?.[0]?.url ?? "/favicon.svg"}
-                            alt=""
+                            alt={property.title}
                             className="size-11 rounded-lg border object-cover"
                           />
                           <div className="min-w-0">
@@ -203,14 +216,8 @@ function AnnoncesPage() {
                           statut={statusLabels[property.status] ?? property.status}
                         />
                       </TableCell>
-                      <TableCell>
-                        <ScoreBadge score={property.qualityScore ?? 0} />
-                      </TableCell>
                       <TableCell className="text-right tabular-nums">
                         {property._count?.favorites ?? 0}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {property._count?.leads ?? 0}
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {property.agent
@@ -220,7 +227,11 @@ function AnnoncesPage() {
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {new Date(property.updatedAt).toLocaleDateString("fr-FR")}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell
+                        className="text-right"
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="sm">
@@ -341,10 +352,10 @@ function AnnoncesPage() {
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Supprimer définitivement cette annonce ?</DialogTitle>
+            <DialogTitle>Supprimer cette annonce ?</DialogTitle>
             <DialogDescription>
-              « {deleteTarget?.title} » sera définitivement supprimée. Cette action est
-              irréversible.
+              « {deleteTarget?.title} » sera retirée du portefeuille de l'agence. Son historique
+              restera conservé pour le suivi et la modération.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -356,7 +367,7 @@ function AnnoncesPage() {
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              {remove.isPending ? "Suppression…" : "Supprimer définitivement"}
+              {remove.isPending ? "Suppression…" : "Supprimer"}
             </Button>
           </DialogFooter>
         </DialogContent>

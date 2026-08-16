@@ -1,11 +1,32 @@
-import { useRouterState } from "@tanstack/react-router";
-import { AlertTriangle, Bell } from "lucide-react";
+import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
+import { AlertTriangle, KeyRound, LogOut, Settings } from "lucide-react";
+import { toast } from "sonner";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { WorkspaceActions } from "@/components/layout/workspace-actions";
-import type { AgencyContext } from "@/lib/api";
+import { useApp } from "@/context/app-context";
+import { changePassword, type AgencyContext } from "@/lib/api";
 
 const titres: Record<string, { titre: string; groupe: string }> = {
   "/agence": { titre: "Tableau de bord", groupe: "Aperçu" },
@@ -26,7 +47,51 @@ export function Topbar({
   quotas?: AgencyContext["quotas"];
 }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const navigate = useNavigate();
+  const { signOut } = useApp();
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [passwords, setPasswords] = useState({ current: "", next: "", confirm: "" });
   const meta = titres[pathname] ?? { titre: "Espace Professionnel", groupe: "Aperçu" };
+  const passwordMutation = useMutation({
+    mutationFn: () => changePassword(passwords.current, passwords.next),
+    onSuccess: () => {
+      setPasswords({ current: "", next: "", confirm: "" });
+      setPasswordOpen(false);
+      toast.success("Mot de passe mis à jour");
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Impossible de modifier le mot de passe",
+      ),
+  });
+
+  const submitPassword = () => {
+    if (!passwords.current) {
+      toast.error("Saisissez votre mot de passe actuel");
+      return;
+    }
+    if (passwords.next.length < 8) {
+      toast.error("Le nouveau mot de passe doit contenir au moins 8 caractères");
+      return;
+    }
+    if (passwords.next !== passwords.confirm) {
+      toast.error("Les nouveaux mots de passe ne correspondent pas");
+      return;
+    }
+    passwordMutation.mutate();
+  };
+
+  const closePasswordDialog = () => {
+    setPasswordOpen(false);
+    setPasswords({ current: "", next: "", confirm: "" });
+  };
+
+  const logout = () => {
+    void signOut().then(() => {
+      toast.success("Vous êtes déconnecté");
+      void navigate({ to: "/" });
+    });
+  };
 
   return (
     <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
@@ -41,10 +106,27 @@ export function Topbar({
         </div>
         <div className="ml-auto flex items-center gap-2">
           <WorkspaceActions />
-          <Button variant="ghost" size="icon" className="relative">
-            <Bell className="size-4" />
-            <span className="absolute right-2 top-2 size-1.5 rounded-full bg-primary" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Paramètres" title="Paramètres">
+                <Settings className="size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={() => setPasswordOpen(true)}>
+                <KeyRound className="size-4" />
+                Changer le mot de passe
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={logout}
+              >
+                <LogOut className="size-4" />
+                Déconnexion
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="flex items-center gap-2 rounded-xl border bg-card px-2 py-1.5 shadow-soft">
             <Avatar className="size-7">
               <AvatarFallback className="bg-primary text-xs font-semibold text-primary-foreground">
@@ -70,6 +152,72 @@ export function Topbar({
         Quota d'annonces : {quotas?.listings.used ?? 0} / {quotas?.listings.limit ?? 0} utilisées —
         pensez à archiver les annonces inactives ou à passer au plan Premium.
       </div>
+
+      <Dialog
+        open={passwordOpen}
+        onOpenChange={(open) => (open ? setPasswordOpen(true) : closePasswordDialog())}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Changer le mot de passe</DialogTitle>
+            <DialogDescription>
+              Saisissez votre mot de passe actuel puis choisissez un nouveau mot de passe.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitPassword();
+            }}
+          >
+            <div className="grid gap-1.5">
+              <Label htmlFor="agency-current-password">Mot de passe actuel</Label>
+              <Input
+                id="agency-current-password"
+                type="password"
+                autoComplete="current-password"
+                value={passwords.current}
+                onChange={(event) =>
+                  setPasswords((current) => ({ ...current, current: event.target.value }))
+                }
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="agency-new-password">Nouveau mot de passe</Label>
+              <Input
+                id="agency-new-password"
+                type="password"
+                autoComplete="new-password"
+                value={passwords.next}
+                onChange={(event) =>
+                  setPasswords((current) => ({ ...current, next: event.target.value }))
+                }
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="agency-confirm-password">Confirmer le mot de passe</Label>
+              <Input
+                id="agency-confirm-password"
+                type="password"
+                autoComplete="new-password"
+                value={passwords.confirm}
+                onChange={(event) =>
+                  setPasswords((current) => ({ ...current, confirm: event.target.value }))
+                }
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={closePasswordDialog}>
+                Annuler
+              </Button>
+              <Button type="submit" disabled={passwordMutation.isPending}>
+                {passwordMutation.isPending ? "Modification..." : "Modifier le mot de passe"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

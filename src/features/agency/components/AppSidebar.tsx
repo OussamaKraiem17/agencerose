@@ -1,19 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import {
-  LayoutDashboard,
-  Building2,
-  Users,
-  ListChecks,
-  Inbox,
-  MessageSquare,
-  ContactRound,
-  Handshake,
-  BarChart3,
-  CreditCard,
-  FileUp,
-  Rocket,
-} from "lucide-react";
+import { LayoutDashboard, Building2, Users, ListChecks } from "lucide-react";
 
 import {
   Sidebar,
@@ -28,7 +14,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { AgencyContext } from "@/lib/api";
-import { getMyConversations } from "@/lib/api";
 
 type Item = {
   title: string;
@@ -49,27 +34,7 @@ const groupes: { label: string; items: Item[] }[] = [
   },
   {
     label: "Annonces",
-    items: [
-      { title: "Mes annonces", url: "/agence/annonces", icon: ListChecks },
-      { title: "Import / Export", url: "/agence/import-export", icon: FileUp },
-      { title: "Visibilité", url: "/agence/visibilite", icon: Rocket },
-    ],
-  },
-  {
-    label: "Commercial",
-    items: [
-      { title: "Contacts", url: "/agence/contacts", icon: ContactRound },
-      { title: "Leads", url: "/agence/leads", icon: Inbox },
-      { title: "Deals", url: "/agence/deals", icon: Handshake },
-      { title: "Messages", url: "/agence/messages", icon: MessageSquare },
-    ],
-  },
-  {
-    label: "Pilotage",
-    items: [
-      { title: "Statistiques", url: "/agence/statistiques", icon: BarChart3 },
-      { title: "Abonnement", url: "/agence/abonnement", icon: CreditCard },
-    ],
+    items: [{ title: "Mes annonces", url: "/agence/annonces", icon: ListChecks }],
   },
 ];
 
@@ -85,13 +50,6 @@ export function AppSidebar({
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
-  const messages = useQuery({
-    queryKey: ["agency", "messages"],
-    queryFn: getMyConversations,
-    staleTime: 15_000,
-  });
-  const unreadMessages =
-    messages.data?.reduce((total, thread) => total + thread.unreadCount, 0) ?? 0;
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -131,6 +89,10 @@ export function AppSidebar({
               <SidebarMenu>
                 {groupe.items.map((item) => {
                   const active = pathname === item.url;
+                  const badge =
+                    item.url === "/agence/annonces"
+                      ? (quotas?.listings.used ?? item.badge)
+                      : item.badge;
                   return (
                     <SidebarMenuItem key={item.url}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
@@ -139,11 +101,7 @@ export function AppSidebar({
                           {!collapsed && (
                             <>
                               <span className="truncate">{item.title}</span>
-                              {(item.url === "/agence/annonces"
-                                ? String(quotas?.listings.used ?? item.badge ?? "")
-                                : item.url === "/agence/messages"
-                                  ? String(unreadMessages || "")
-                                  : item.badge) && (
+                              {badge !== undefined && badge !== "" && (
                                 <span
                                   className={`ml-auto rounded-md px-1.5 py-0.5 text-[0.68rem] font-semibold tabular-nums ${
                                     item.badgeTone === "danger"
@@ -151,11 +109,7 @@ export function AppSidebar({
                                       : "bg-muted text-muted-foreground"
                                   }`}
                                 >
-                                  {item.url === "/agence/annonces"
-                                    ? (quotas?.listings.used ?? item.badge)
-                                    : item.url === "/agence/messages"
-                                      ? unreadMessages
-                                      : item.badge}
+                                  {badge}
                                 </span>
                               )}
                             </>
