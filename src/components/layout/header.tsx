@@ -64,6 +64,7 @@ export function Header() {
 
   const onDark = !scrolled;
   const isAdmin = user?.internalRole === "ADMIN" || user?.internalRole === "SUPER_ADMIN";
+  const isInternalUser = Boolean(user?.isInternal);
 
   const goToWorkspace = () => {
     if (isAdmin) {
@@ -75,6 +76,13 @@ export function Header() {
 
   const goToDeposit = () => {
     requireAuth(() => navigate({ to: "/deposer-une-annonce" }));
+  };
+
+  const handleSignOut = () => {
+    void signOut().then(() => {
+      toast.success("Vous êtes déconnecté");
+      void navigate({ to: "/" });
+    });
   };
 
   return (
@@ -114,56 +122,61 @@ export function Header() {
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
           <ThemeToggle inverted={onDark} />
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="iconSm"
-                aria-label="Notifications"
-                className={cn(
-                  "relative hidden sm:inline-flex",
-                  onDark &&
-                    "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
-                )}
-              >
-                <Bell />
-                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
-              <DropdownMenuLabel className="px-3 py-2 text-sm font-bold">
-                Activité récente
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {NOTIFICATIONS.map((n) => (
-                <DropdownMenuItem key={n.id} className="cursor-pointer rounded-xl px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{n.title}</p>
-                    <p className="truncate text-xs text-muted-foreground">{n.body}</p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{n.time}</p>
-                  </div>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {!isInternalUser ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label="Notifications"
+                  className={cn(
+                    "relative hidden sm:inline-flex",
+                    onDark &&
+                      "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
+                  )}
+                >
+                  <Bell />
+                  <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
+                <DropdownMenuLabel className="px-3 py-2 text-sm font-bold">
+                  Activité récente
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {NOTIFICATIONS.map((n) => (
+                  <DropdownMenuItem key={n.id} className="cursor-pointer rounded-xl px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{n.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">{n.body}</p>
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">{n.time}</p>
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
 
-          <Button
-            variant="ghost"
-            size="iconSm"
-            aria-label={`Favoris (${favorites.length})`}
-            onClick={() => requireAuth(() => navigate({ to: "/favoris" }))}
-            className={cn(
-              "relative hidden sm:inline-flex",
-              onDark && "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
-            )}
-          >
-            <Heart />
-            {favorites.length > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 grid min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                {favorites.length}
-              </span>
-            ) : null}
-          </Button>
+          {!isInternalUser ? (
+            <Button
+              variant="ghost"
+              size="iconSm"
+              aria-label={`Favoris (${favorites.length})`}
+              onClick={() => requireAuth(() => navigate({ to: "/favoris" }))}
+              className={cn(
+                "relative hidden sm:inline-flex",
+                onDark &&
+                  "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
+              )}
+            >
+              <Heart />
+              {favorites.length > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 grid min-w-4.5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                  {favorites.length}
+                </span>
+              ) : null}
+            </Button>
+          ) : null}
 
           {user?.isAgencyMember || user?.isInternal ? (
             <Button
@@ -178,66 +191,77 @@ export function Header() {
           ) : null}
 
           {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className={cn(
-                    "ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors",
-                    onDark ? "hover:bg-ink-foreground/15" : "hover:bg-accent",
-                  )}
-                  aria-label="Menu du compte"
-                >
-                  <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                    {user.initials}
-                  </span>
-                  <ChevronDown
+            isInternalUser ? (
+              <Button
+                variant={onDark ? "onDark" : "outline"}
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={handleSignOut}
+              >
+                <LogOut />
+                Déconnexion
+              </Button>
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
                     className={cn(
-                      "size-4",
-                      onDark ? "text-ink-foreground" : "text-muted-foreground",
+                      "ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors",
+                      onDark ? "hover:bg-ink-foreground/15" : "hover:bg-accent",
                     )}
-                  />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
-                <DropdownMenuLabel className="px-3 py-2">
-                  <p className="truncate text-sm font-bold">{user.name}</p>
-                  <p className="truncate text-xs font-normal text-muted-foreground">{user.email}</p>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {[
-                  { icon: User, label: "Profil", to: "/profil" },
-                  { icon: Building2, label: "Mes annonces", to: "/mes-annonces" },
-                  { icon: Heart, label: "Favoris", to: "/favoris" },
-                  { icon: CalendarCheck, label: "Réservations", to: "/reservations" },
-                  { icon: MessageSquare, label: "Messages", to: "/messages" },
-                  { icon: Settings, label: "Paramètres", to: "/parametres" },
-                ]
-                  .filter(({ to }) => (user.isAgencyMember ? to === "/parametres" : true))
-                  .map(({ icon: Icon, label, to }) => (
-                    <DropdownMenuItem
-                      asChild
-                      key={label}
-                      className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm"
-                    >
-                      <Link to={to}>
-                        <Icon className="size-4 text-muted-foreground" />
-                        {label}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => {
-                    signOut();
-                    toast.success("Vous êtes déconnecté");
-                  }}
-                  className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm text-primary"
-                >
-                  <LogOut className="size-4" />
-                  Déconnexion
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    aria-label="Menu du compte"
+                  >
+                    <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
+                      {user.initials}
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        "size-4",
+                        onDark ? "text-ink-foreground" : "text-muted-foreground",
+                      )}
+                    />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-60 rounded-2xl p-2">
+                  <DropdownMenuLabel className="px-3 py-2">
+                    <p className="truncate text-sm font-bold">{user.name}</p>
+                    <p className="truncate text-xs font-normal text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {[
+                    { icon: User, label: "Profil", to: "/profil" },
+                    { icon: Building2, label: "Mes annonces", to: "/mes-annonces" },
+                    { icon: Heart, label: "Favoris", to: "/favoris" },
+                    { icon: CalendarCheck, label: "Réservations", to: "/reservations" },
+                    { icon: MessageSquare, label: "Messages", to: "/messages" },
+                    { icon: Settings, label: "Paramètres", to: "/parametres" },
+                  ]
+                    .filter(({ to }) => (user.isAgencyMember ? to === "/parametres" : true))
+                    .map(({ icon: Icon, label, to }) => (
+                      <DropdownMenuItem
+                        asChild
+                        key={label}
+                        className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm"
+                      >
+                        <Link to={to}>
+                          <Icon className="size-4 text-muted-foreground" />
+                          {label}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={handleSignOut}
+                    className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm text-primary"
+                  >
+                    <LogOut className="size-4" />
+                    Déconnexion
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )
           ) : (
             <div className="hidden items-center gap-1.5 sm:flex">
               <Button
@@ -261,10 +285,12 @@ export function Header() {
             </div>
           )}
 
-          <Button size="sm" className="ml-1 hidden lg:inline-flex" onClick={goToDeposit}>
-            <Plus />
-            Déposer une annonce
-          </Button>
+          {!isInternalUser ? (
+            <Button size="sm" className="ml-1 hidden lg:inline-flex" onClick={goToDeposit}>
+              <Plus />
+              Déposer une annonce
+            </Button>
+          ) : null}
 
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
@@ -337,16 +363,30 @@ export function Header() {
                       {isAdmin ? "Administration" : user.isInternal ? "CRM" : "Agence"}
                     </Button>
                   ) : null}
-                  <Button
-                    className="w-full"
-                    onClick={() => {
-                      setMobileOpen(false);
-                      goToDeposit();
-                    }}
-                  >
-                    <Plus />
-                    Déposer une annonce
-                  </Button>
+                  {isInternalUser ? (
+                    <Button
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        handleSignOut();
+                      }}
+                    >
+                      <LogOut />
+                      Déconnexion
+                    </Button>
+                  ) : (
+                    <Button
+                      className="w-full"
+                      onClick={() => {
+                        setMobileOpen(false);
+                        goToDeposit();
+                      }}
+                    >
+                      <Plus />
+                      Déposer une annonce
+                    </Button>
+                  )}
                 </div>
               </div>
             </SheetContent>
