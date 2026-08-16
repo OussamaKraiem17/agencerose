@@ -1675,6 +1675,52 @@ export async function getMyPropertyDrafts() {
   return authFetch<any[]>(`${apiUrl}/properties/me/drafts`);
 }
 
+export type MyPropertyStatus =
+  | "DRAFT"
+  | "PENDING_VERIFICATION"
+  | "PENDING_DOCUMENTS"
+  | "PENDING_MANDATE"
+  | "UNDER_REVIEW"
+  | "CORRECTION_REQUESTED"
+  | "REJECTED"
+  | "APPROVED"
+  | "PUBLISHED"
+  | "OPTIONED"
+  | "SOLD_RENTED"
+  | "SUSPENDED"
+  | "ARCHIVED";
+
+export type MyPropertyListing = {
+  id: string;
+  reference: string;
+  title: string;
+  type: SearchPropertiesParams["type"];
+  transactionType: SearchPropertiesParams["transactionType"];
+  status: MyPropertyStatus;
+  price: number | string;
+  currency: "USD" | "CDF";
+  province?: string | null;
+  city?: string | null;
+  commune?: string | null;
+  neighborhood?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt?: string | null;
+  media: Array<{ id: string; type: string; url: string; order: number }>;
+  documents: Array<{ id: string; type: string; url: string; isPrivate: boolean }>;
+  statusHistory: Array<{
+    id: string;
+    fromStatus?: MyPropertyStatus | null;
+    toStatus: MyPropertyStatus;
+    reason?: string | null;
+    changedAt: string;
+  }>;
+};
+
+export async function getMyPropertyListings() {
+  return authFetch<MyPropertyListing[]>(`${apiUrl}/properties/me/listings`);
+}
+
 export async function getPropertyById(propertyId: string) {
   return authFetch<any>(`${apiUrl}/properties/${propertyId}`);
 }

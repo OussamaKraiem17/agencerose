@@ -1,4 +1,5 @@
 import {
+  Building2,
   Calendar,
   ChevronDown,
   Heart,
@@ -24,6 +25,7 @@ import { Logo } from "@/components/shared/logo";
 
 const menuItems = [
   { label: "Profil", to: "/profil", icon: User },
+  { label: "Mes annonces", to: "/mes-annonces", icon: Building2 },
   { label: "Favoris", to: "/favoris", icon: Heart },
   { label: "Réservations", to: "/reservations", icon: Calendar },
   { label: "Messages", to: "/messages", icon: MessageSquare },

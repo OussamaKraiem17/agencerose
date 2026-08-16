@@ -17,6 +17,7 @@ import {
   createProperty,
   ensureOwnerProfile,
   getMyPropertyDrafts,
+  getPropertyById,
   refreshAuthSession,
   removePropertyMediaByUrl,
   submitPropertyForVerification,
@@ -39,6 +40,9 @@ import { StepContact } from "@/components/listing/steps/StepContact";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/deposer-une-annonce")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    propertyId: typeof search.propertyId === "string" ? search.propertyId : undefined,
+  }),
   head: () => ({ meta: [{ title: "Deposer une annonce immobiliere - AgenceRose" }] }),
   component: DeposerUneAnnonce,
 });
@@ -143,6 +147,7 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
 }
 
 function DeposerUneAnnonce() {
+  const { propertyId: requestedPropertyId } = Route.useSearch();
   const { user, openAuth } = useApp();
   const [current, setCurrent] = useState(0);
   const [done, setDone] = useState(false);
@@ -170,11 +175,21 @@ function DeposerUneAnnonce() {
     setIsLoadingDraft(true);
     setDraftLoadError(null);
     setPropertyId(null);
+    setCurrent(0);
+    setDone(false);
 
-    void getMyPropertyDrafts()
-      .then((drafts) => {
+    const propertyRequest = requestedPropertyId
+      ? getPropertyById(requestedPropertyId).then((property) => {
+          if (!["DRAFT", "CORRECTION_REQUESTED"].includes(property.status)) {
+            throw new Error("Cette annonce n'est pas disponible pour modification.");
+          }
+          return property;
+        })
+      : getMyPropertyDrafts().then((drafts) => drafts[0]);
+
+    void propertyRequest
+      .then((latest) => {
         if (cancelled) return;
-        const latest = drafts[0];
         if (!latest) {
           setDraft(DEFAULT_LISTING_DRAFT);
           syncedPhotos.current = new Set();
@@ -214,7 +229,7 @@ function DeposerUneAnnonce() {
     return () => {
       cancelled = true;
     };
-  }, [user, draftLoadNonce]);
+  }, [user, draftLoadNonce, requestedPropertyId]);
 
   const mergeDraft = (next: Partial<ListingDraft>) =>
     setDraft((previous) => {

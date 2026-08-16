@@ -203,6 +203,7 @@ export function Header() {
                 <DropdownMenuSeparator />
                 {[
                   { icon: User, label: "Profil", to: "/profil" },
+                  { icon: Building2, label: "Mes annonces", to: "/mes-annonces" },
                   { icon: Heart, label: "Favoris", to: "/favoris" },
                   { icon: CalendarCheck, label: "Réservations", to: "/reservations" },
                   { icon: MessageSquare, label: "Messages", to: "/messages" },

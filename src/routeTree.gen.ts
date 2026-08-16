@@ -23,6 +23,7 @@ import { Route as InvitationAgenceRouteImport } from './routes/invitation-agence
 import { Route as InvitationStaffRouteImport } from './routes/invitation-staff'
 import { Route as ProprietesRouteImport } from './routes/proprietes'
 import { Route as AccountFavorisRouteImport } from './routes/_account/favoris'
+import { Route as AccountMesAnnoncesRouteImport } from './routes/_account/mes-annonces'
 import { Route as AccountMessagesRouteImport } from './routes/_account/messages'
 import { Route as AccountParametresRouteImport } from './routes/_account/parametres'
 import { Route as AccountProfilRouteImport } from './routes/_account/profil'
@@ -145,6 +146,11 @@ const ProprietesRoute = ProprietesRouteImport.update({
 const AccountFavorisRoute = AccountFavorisRouteImport.update({
   id: '/favoris',
   path: '/favoris',
+  getParentRoute: () => AccountRoute,
+} as any)
+const AccountMesAnnoncesRoute = AccountMesAnnoncesRouteImport.update({
+  id: '/mes-annonces',
+  path: '/mes-annonces',
   getParentRoute: () => AccountRoute,
 } as any)
 const AccountMessagesRoute = AccountMessagesRouteImport.update({
@@ -448,6 +454,7 @@ export interface FileRoutesByFullPath {
   '/invitation-staff': typeof InvitationStaffRoute
   '/proprietes': typeof ProprietesRoute
   '/favoris': typeof AccountFavorisRoute
+  '/mes-annonces': typeof AccountMesAnnoncesRoute
   '/messages': typeof AccountMessagesRoute
   '/parametres': typeof AccountParametresRoute
   '/profil': typeof AccountProfilRoute
@@ -517,6 +524,7 @@ export interface FileRoutesByTo {
   '/invitation-staff': typeof InvitationStaffRoute
   '/proprietes': typeof ProprietesRoute
   '/favoris': typeof AccountFavorisRoute
+  '/mes-annonces': typeof AccountMesAnnoncesRoute
   '/messages': typeof AccountMessagesRoute
   '/parametres': typeof AccountParametresRoute
   '/profil': typeof AccountProfilRoute
@@ -591,6 +599,7 @@ export interface FileRoutesById {
   '/invitation-staff': typeof InvitationStaffRoute
   '/proprietes': typeof ProprietesRoute
   '/_account/favoris': typeof AccountFavorisRoute
+  '/_account/mes-annonces': typeof AccountMesAnnoncesRoute
   '/_account/messages': typeof AccountMessagesRoute
   '/_account/parametres': typeof AccountParametresRoute
   '/_account/profil': typeof AccountProfilRoute
@@ -662,6 +671,7 @@ export interface FileRouteTypes {
     | '/invitation-staff'
     | '/proprietes'
     | '/favoris'
+    | '/mes-annonces'
     | '/messages'
     | '/parametres'
     | '/profil'
@@ -731,6 +741,7 @@ export interface FileRouteTypes {
     | '/invitation-staff'
     | '/proprietes'
     | '/favoris'
+    | '/mes-annonces'
     | '/messages'
     | '/parametres'
     | '/profil'
@@ -804,6 +815,7 @@ export interface FileRouteTypes {
     | '/invitation-staff'
     | '/proprietes'
     | '/_account/favoris'
+    | '/_account/mes-annonces'
     | '/_account/messages'
     | '/_account/parametres'
     | '/_account/profil'
@@ -977,6 +989,13 @@ declare module '@tanstack/react-router' {
       path: '/favoris'
       fullPath: '/favoris'
       preLoaderRoute: typeof AccountFavorisRouteImport
+      parentRoute: typeof AccountRoute
+    }
+    '/_account/mes-annonces': {
+      id: '/_account/mes-annonces'
+      path: '/mes-annonces'
+      fullPath: '/mes-annonces'
+      preLoaderRoute: typeof AccountMesAnnoncesRouteImport
       parentRoute: typeof AccountRoute
     }
     '/_account/messages': {
@@ -1383,6 +1402,7 @@ declare module '@tanstack/react-router' {
 
 interface AccountRouteChildren {
   AccountFavorisRoute: typeof AccountFavorisRoute
+  AccountMesAnnoncesRoute: typeof AccountMesAnnoncesRoute
   AccountMessagesRoute: typeof AccountMessagesRoute
   AccountParametresRoute: typeof AccountParametresRoute
   AccountProfilRoute: typeof AccountProfilRoute
@@ -1391,6 +1411,7 @@ interface AccountRouteChildren {
 
 const AccountRouteChildren: AccountRouteChildren = {
   AccountFavorisRoute: AccountFavorisRoute,
+  AccountMesAnnoncesRoute: AccountMesAnnoncesRoute,
   AccountMessagesRoute: AccountMessagesRoute,
   AccountParametresRoute: AccountParametresRoute,
   AccountProfilRoute: AccountProfilRoute,
