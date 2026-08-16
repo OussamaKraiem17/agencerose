@@ -23,6 +23,10 @@ import { toast } from "sonner";
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "pk.test-agence-rose-mapbox-token";
 const KINSHASA: [number, number] = [15.3092, -4.325];
 
+function staticMapUrl(center: [number, number], zoom: number, color = "e30613") {
+  return `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-s+${color}(${center[0]},${center[1]})/${center[0]},${center[1]},${zoom}/1200x800@2x?access_token=${encodeURIComponent(MAPBOX_TOKEN)}`;
+}
+
 function coordinates(property: Property, index: number): [number, number] {
   const lng = Number(property.lng);
   const lat = Number(property.lat);
@@ -56,12 +60,20 @@ export function PropertyMap({
   const [mapError, setMapError] = useState<string | null>(null);
   const { isFavorite, toggleFavorite, requireAuth } = useApp();
   const validProperties = useMemo(() => properties.filter(Boolean), [properties]);
+  const fallbackCenter = useMemo<[number, number]>(
+    () => (validProperties[0] ? coordinates(validProperties[0], 0) : KINSHASA),
+    [validProperties],
+  );
 
   useEffect(() => {
     let cancelled = false;
     void import("mapbox-gl")
       .then(({ default: mapboxgl }) => {
         if (cancelled || !mapNode.current || mapRef.current) return;
+        if (!MAPBOX_TOKEN || MAPBOX_TOKEN.startsWith("pk.test-") || !mapboxgl.supported()) {
+          setMapError("Mapbox n'est pas disponible dans ce navigateur.");
+          return;
+        }
         mapboxgl.accessToken = MAPBOX_TOKEN;
         const map = new mapboxgl.Map({
           container: mapNode.current,
@@ -72,6 +84,16 @@ export function PropertyMap({
           center: KINSHASA,
           zoom: 10.5,
           attributionControl: true,
+        });
+        const resizeMap = () => map.resize();
+        const resizeObserver = new ResizeObserver(resizeMap);
+        resizeObserver.observe(mapNode.current);
+        map.once("load", () => {
+          if (cancelled) return;
+          setMapError(null);
+          setMapReady(true);
+          resizeMap();
+          requestAnimationFrame(resizeMap);
         });
         map.addControl(new mapboxgl.NavigationControl({ showCompass: true }), "top-left");
         map.addControl(
@@ -89,13 +111,14 @@ export function PropertyMap({
           }
         });
         mapRef.current = map;
-        setMapReady(true);
+        (map as any).__resizeObserver = resizeObserver;
       })
       .catch(() => setMapError("Mapbox n'a pas pu être chargé."));
     return () => {
       cancelled = true;
       markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];
+      mapRef.current?.__resizeObserver?.disconnect();
       mapRef.current?.remove();
       mapRef.current = null;
       setMapReady(false);
@@ -191,7 +214,12 @@ export function PropertyMap({
       role="region"
       aria-label="Carte des biens disponibles"
     >
-      <div ref={mapNode} className="absolute inset-0 bg-muted" />
+      <img
+        src={staticMapUrl(fallbackCenter, validProperties.length === 1 ? 13 : 11)}
+        alt="Carte des biens disponibles à Kinshasa"
+        className="absolute inset-0 size-full object-cover"
+      />
+      <div ref={mapNode} className="absolute inset-0 size-full" />
       {mapError && (
         <div className="absolute inset-x-4 top-4 z-20 rounded-xl border border-warning/40 bg-background/95 p-3 text-xs text-warning-foreground shadow-lg">
           {mapError}
@@ -302,9 +330,16 @@ export function MapboxLocationPreview({ className }: { className?: string }) {
   const node = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let map: any;
+    let resizeObserver: ResizeObserver | undefined;
     let cancelled = false;
     void import("mapbox-gl").then(({ default: mapboxgl }) => {
-      if (cancelled || !node.current) return;
+      if (
+        cancelled ||
+        !node.current ||
+        !MAPBOX_TOKEN ||
+        MAPBOX_TOKEN.startsWith("pk.test-") ||
+        !mapboxgl.supported()
+      ) return;
       mapboxgl.accessToken = MAPBOX_TOKEN;
       map = new mapboxgl.Map({
         container: node.current,
@@ -312,18 +347,32 @@ export function MapboxLocationPreview({ className }: { className?: string }) {
         center: KINSHASA,
         zoom: 11,
       });
+      const resizeMap = () => map.resize();
+      resizeObserver = new ResizeObserver(resizeMap);
+      resizeObserver.observe(node.current);
+      map.once("load", () => {
+        resizeMap();
+        requestAnimationFrame(resizeMap);
+      });
       new mapboxgl.Marker({ color: "#d946ef" }).setLngLat(KINSHASA).addTo(map);
     });
     return () => {
       cancelled = true;
+      resizeObserver?.disconnect();
       map?.remove();
     };
   }, []);
   return (
     <div
-      ref={node}
-      className={cn("h-64 overflow-hidden rounded-2xl border border-border bg-muted", className)}
+      className={cn("relative h-64 overflow-hidden rounded-2xl border border-border bg-muted", className)}
       aria-label="Carte Mapbox de la localisation approximative"
-    />
+    >
+      <img
+        src={staticMapUrl(KINSHASA, 11, "d946ef")}
+        alt="Localisation approximative à Kinshasa"
+        className="absolute inset-0 size-full object-cover"
+      />
+      <div ref={node} className="absolute inset-0 size-full" />
+    </div>
   );
 }
