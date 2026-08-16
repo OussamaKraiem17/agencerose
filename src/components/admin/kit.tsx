@@ -37,9 +37,9 @@ export type Ton = "neutre" | "rouge" | "orange" | "vert" | "or" | "info";
 const tons: Record<Ton, string> = {
   neutre: "bg-secondary text-secondary-foreground border-border",
   rouge: "bg-primary/10 text-primary border-primary/25",
-  orange: "bg-warning/15 text-warning-foreground border-warning/40",
+  orange: "bg-warning/15 text-warning-foreground border-warning/40 dark:text-warning",
   vert: "bg-success/12 text-success border-success/30",
-  or: "bg-gold/18 text-gold-foreground border-gold/40",
+  or: "bg-gold/18 text-gold-foreground border-gold/40 dark:text-gold",
   info: "bg-foreground/5 text-foreground border-border",
 };
 

@@ -38,6 +38,7 @@ import { StepDescription } from "@/components/listing/steps/StepDescription";
 import { StepPrix } from "@/components/listing/steps/StepPrix";
 import { StepContact } from "@/components/listing/steps/StepContact";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export const Route = createFileRoute("/deposer-une-annonce")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -433,10 +434,13 @@ function DeposerUneAnnonce() {
             <ArrowLeft className="h-4 w-4" />
             Retour a l'accueil
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            <Plus className="h-4 w-4" />
-            Deposer une annonce
-          </span>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <span className="hidden items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex">
+              <Plus className="h-4 w-4" />
+              Deposer une annonce
+            </span>
+          </div>
         </div>
       </header>
 

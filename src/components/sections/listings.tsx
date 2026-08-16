@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutGrid, Loader2, SearchX } from "lucide-react";
+import { LayoutGrid, Loader2, MapPin, SearchX } from "lucide-react";
 import { searchProperties, type Property, type SearchPropertiesParams } from "@/lib/api";
 import { PropertyCard, PropertyCardSkeleton } from "@/components/property/property-card";
-import { PropertyMap } from "@/components/map/property-map";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
@@ -11,12 +10,32 @@ import { cn } from "@/lib/utils";
 const FILTERS = ["Tous", "Vente", "Location", "Nouveautés", "Vérifiés"] as const;
 const PAGE = 6;
 
+const PropertyMap = lazy(() =>
+  import("@/components/map/property-map").then((module) => ({ default: module.PropertyMap })),
+);
+
+function MapPlaceholder() {
+  return (
+    <div className="grid h-[26rem] place-items-center rounded-2xl border border-border bg-muted/45 text-center lg:h-full">
+      <div>
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
+          <MapPin className="size-5" />
+        </span>
+        <p className="mt-3 text-sm font-semibold">Carte interactive</p>
+        <p className="mt-1 text-xs text-muted-foreground">Chargement...</p>
+      </div>
+    </div>
+  );
+}
+
 export function Listings({ searchParams }: { searchParams: SearchPropertiesParams }) {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tous");
   const [visible, setVisible] = useState(PAGE);
   const [loading, setLoading] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [mapVisible, setMapVisible] = useState(false);
   const sentinel = useRef<HTMLDivElement>(null);
+  const mapViewport = useRef<HTMLDivElement>(null);
   const { setPreviewProperty } = useApp();
 
   const { data, isLoading, error } = useQuery({
@@ -45,6 +64,26 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
   }, [filter, items]);
 
   useEffect(() => setVisible(PAGE), [filter, items.length]);
+
+  useEffect(() => {
+    const node = mapViewport.current;
+    if (!node || mapVisible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setMapVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setMapVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "420px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [mapVisible]);
 
   useEffect(() => {
     const node = sentinel.current;
@@ -156,14 +195,20 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
             ) : null}
           </div>
 
-          <div className="lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
-            <PropertyMap
-              properties={filtered}
-              activeId={hovered}
-              onHoverProperty={setHovered}
-              onSelectProperty={setPreviewProperty}
-              className="h-[26rem] lg:h-full"
-            />
+          <div ref={mapViewport} className="lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)]">
+            {mapVisible ? (
+              <Suspense fallback={<MapPlaceholder />}>
+                <PropertyMap
+                  properties={filtered}
+                  activeId={hovered}
+                  onHoverProperty={setHovered}
+                  onSelectProperty={setPreviewProperty}
+                  className="h-[26rem] lg:h-full"
+                />
+              </Suspense>
+            ) : (
+              <MapPlaceholder />
+            )}
           </div>
         </div>
       </div>

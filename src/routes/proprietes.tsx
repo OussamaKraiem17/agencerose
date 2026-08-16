@@ -6,8 +6,8 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { SearchBar } from "@/components/search/search-bar";
 import { PropertyCard, PropertyCardSkeleton } from "@/components/property/property-card";
-import { PropertyDrawer } from "@/components/property/property-drawer";
-import { AuthModal } from "@/components/auth/auth-modal";
+import { LazyPropertyDrawer } from "@/components/property/lazy-property-drawer";
+import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 import { Button } from "@/components/ui/button";
 import { searchProperties, type SearchPropertiesParams } from "@/lib/api";
 
@@ -104,8 +104,8 @@ function ProprietesPage() {
         </section>
       </main>
       <Footer />
-      <AuthModal />
-      <PropertyDrawer />
+      <LazyAuthModal />
+      <LazyPropertyDrawer />
     </div>
   );
 }

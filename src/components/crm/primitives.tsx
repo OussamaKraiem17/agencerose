@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 const tones: Record<string, string> = {
   neutre: "bg-muted text-muted-foreground border-border",
   rouge: "bg-primary/10 text-primary border-primary/25",
-  or: "bg-gold/15 text-gold-foreground border-gold/40",
+  or: "bg-gold/15 text-gold-foreground border-gold/40 dark:text-gold",
   vert: "bg-success/12 text-success border-success/30",
   bleu: "bg-chart-4/12 text-chart-4 border-chart-4/25",
   sombre: "bg-foreground/8 text-foreground border-foreground/15",
@@ -23,7 +23,7 @@ export function Pill({
     <span
       className={cn(
         "inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-4",
-        tones[tone] ?? tones['neutre'],
+        tones[tone] ?? tones["neutre"],
         className,
       )}
     >
@@ -111,8 +111,7 @@ export function StatusBadge({
   );
 }
 
-export const usd = (n: number) =>
-  "$" + n.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+export const usd = (n: number) => "$" + n.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
 
 export const dateFr = (iso: string) => {
   if (!iso || iso === "—") return "—";

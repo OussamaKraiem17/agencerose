@@ -14,10 +14,10 @@ export function Pill({
   const tones: Record<string, string> = {
     neutral: "bg-muted text-muted-foreground border-transparent",
     success: "bg-success/12 text-success border-success/25",
-    warning: "bg-warning/15 text-warning-foreground border-warning/35",
+    warning: "bg-warning/15 text-warning-foreground border-warning/35 dark:text-warning",
     danger: "bg-destructive/10 text-destructive border-destructive/25",
     info: "bg-chart-4/12 text-chart-4 border-chart-4/25",
-    gold: "bg-gold/18 text-gold-foreground border-gold/40",
+    gold: "bg-gold/18 text-gold-foreground border-gold/40 dark:text-gold",
     primary: "bg-primary/10 text-primary border-primary/25",
   };
   return (

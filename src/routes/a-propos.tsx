@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
-import { AuthModal } from "@/components/auth/auth-modal";
+import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 import { Button } from "@/components/ui/button";
 import dahliaKisangani from "@/assets/team/dahlia-kisangani.webp";
 import kalangaLumbayi from "@/assets/team/kalanga-lumbayi.webp";
@@ -234,7 +234,7 @@ function AboutPage() {
         </section>
       </main>
       <Footer />
-      <AuthModal />
+      <LazyAuthModal />
     </div>
   );
 }

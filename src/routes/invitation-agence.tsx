@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CheckCircle2, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
-import { AuthModal } from "@/components/auth/auth-modal";
+import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
@@ -121,7 +121,7 @@ function AgencyInvitationPage() {
         </div>
       </main>
       <Footer />
-      <AuthModal />
+      <LazyAuthModal />
     </div>
   );
 }

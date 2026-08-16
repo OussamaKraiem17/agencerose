@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
+import { WorkspaceActions } from "@/components/layout/workspace-actions";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/app-context";
 import { getAccessToken, getCurrentUser } from "@/lib/api";
@@ -71,9 +72,14 @@ function AdminLayout() {
   return (
     <div className="flex min-h-screen w-full bg-background">
       <AdminSidebar />
-      <main className="min-w-0 flex-1 px-4 py-5 lg:px-6">
-        <Outlet />
-      </main>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-end border-b border-border bg-background/85 px-4 backdrop-blur lg:px-6">
+          <WorkspaceActions />
+        </header>
+        <main className="min-w-0 flex-1 px-4 py-5 lg:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

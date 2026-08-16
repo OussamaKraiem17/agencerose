@@ -166,7 +166,23 @@
   --input: oklch(1 0 0 / 16%);
   --ink: oklch(0.14 0.005 286);
   --sidebar: oklch(0.22 0.006 286);
+  --sidebar-foreground: oklch(0.84 0.006 286);
+  --sidebar-primary: oklch(0.6 0.226 27.4);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.29 0.007 286);
+  --sidebar-accent-foreground: oklch(0.97 0 0);
   --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: oklch(0.6 0.226 27.4);
+}
+
+.dark .bg-warning\/10.text-warning-foreground,
+.dark .bg-warning\/15.text-warning-foreground {
+  color: var(--color-warning);
+}
+
+.dark .bg-gold\/15.text-gold-foreground,
+.dark .bg-gold\/18.text-gold-foreground {
+  color: var(--color-gold);
 }
 
 @layer base {

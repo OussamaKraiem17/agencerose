@@ -4,6 +4,7 @@ import { AlertTriangle, Bell } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { WorkspaceActions } from "@/components/layout/workspace-actions";
 import type { AgencyContext } from "@/lib/api";
 
 const titres: Record<string, { titre: string; groupe: string }> = {
@@ -39,6 +40,7 @@ export function Topbar({
           <h1 className="truncate font-display text-lg font-bold leading-tight">{meta.titre}</h1>
         </div>
         <div className="ml-auto flex items-center gap-2">
+          <WorkspaceActions />
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="size-4" />
             <span className="absolute right-2 top-2 size-1.5 rounded-full bg-primary" />

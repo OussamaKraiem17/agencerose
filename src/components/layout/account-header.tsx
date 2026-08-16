@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const menuItems = [
   { label: "Profil", to: "/profil", icon: User },
@@ -66,6 +67,7 @@ export function AccountHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          <ThemeToggle />
           <Link
             to="/favoris"
             aria-label={`Favoris (${favorites.length})`}

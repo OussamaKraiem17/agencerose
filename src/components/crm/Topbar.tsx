@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Check, Search } from "lucide-react";
 import { pageMeta } from "@/features/crm/nav";
+import { WorkspaceActions } from "@/components/layout/workspace-actions";
 
 export function Topbar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -21,6 +22,8 @@ export function Topbar() {
           className="h-9 w-full rounded-md border border-input bg-card pl-8 pr-3 text-[13px] outline-none placeholder:text-muted-foreground/70 focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>
+
+      <WorkspaceActions />
 
       <div className="flex items-center gap-1.5 rounded-md border border-success/30 bg-success/10 px-2 py-1.5 text-[11px] font-medium text-success">
         <Check className="size-3.5" />

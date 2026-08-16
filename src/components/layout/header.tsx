@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "@/components/shared/logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -111,6 +112,8 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
+          <ThemeToggle inverted={onDark} />
+
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button

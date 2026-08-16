@@ -4,7 +4,7 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { ContactMap, AGENCE_ROSE_MAPS_URL } from "@/components/map/contact-map";
 import { Button } from "@/components/ui/button";
-import { AuthModal } from "@/components/auth/auth-modal";
+import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 
 const ADDRESS = "Lys Center 28, Av. Forces des Armées, Ex. Haut commandement, Gombe, Kinshasa";
 const PHONE = "+243 845 334 441";
@@ -64,7 +64,7 @@ function ContactPage() {
         </section>
       </main>
       <Footer />
-      <AuthModal />
+      <LazyAuthModal />
     </div>
   );
 }

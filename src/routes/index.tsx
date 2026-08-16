@@ -7,8 +7,8 @@ import { Featured } from "@/components/sections/featured";
 import { Listings } from "@/components/sections/listings";
 import { Services } from "@/components/sections/services";
 import { Newsletter } from "@/components/sections/newsletter";
-import { AuthModal } from "@/components/auth/auth-modal";
-import { PropertyDrawer } from "@/components/property/property-drawer";
+import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
+import { LazyPropertyDrawer } from "@/components/property/lazy-property-drawer";
 import type { SearchPropertiesParams } from "@/lib/api";
 
 const TITLE = "AgenceRose — Acheter, louer et vendre en RDC";
@@ -46,8 +46,8 @@ function Index() {
         <Newsletter />
       </main>
       <Footer />
-      <AuthModal />
-      <PropertyDrawer />
+      <LazyAuthModal />
+      <LazyPropertyDrawer />
     </div>
   );
 }

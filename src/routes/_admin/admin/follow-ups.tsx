@@ -266,7 +266,7 @@ function Kpi({
       : tone === "green"
         ? "text-success"
         : tone === "or"
-          ? "text-gold-foreground"
+          ? "text-gold-foreground dark:text-gold"
           : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card px-3 py-2">
