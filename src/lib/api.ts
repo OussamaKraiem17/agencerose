@@ -1654,6 +1654,8 @@ export type PropertyDraftPayload = {
   neighborhood?: string;
   avenue?: string;
   landmark?: string;
+  latitude?: number;
+  longitude?: number;
   exactLocationConsent?: boolean;
 };
 

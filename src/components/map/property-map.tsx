@@ -1,6 +1,6 @@
 import "mapbox-gl/dist/mapbox-gl.css";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
   Crosshair,
@@ -326,8 +326,67 @@ export function PropertyMap({
   );
 }
 
-export function MapboxLocationPreview({ className }: { className?: string }) {
+export type MapboxLocationValue = {
+  province: string;
+  city: string;
+  commune: string;
+  neighborhood: string;
+  avenue: string;
+  latitude?: number;
+  longitude?: number;
+};
+
+type MapboxLocationPreviewProps = {
+  value: MapboxLocationValue;
+  onChange: (next: Partial<MapboxLocationValue>) => void;
+  className?: string;
+};
+
+function contextText(feature: any, prefixes: string[]) {
+  const entries = [feature, ...(feature.context ?? [])];
+  const match = entries.find((entry) => prefixes.some((prefix) => entry.id?.startsWith(prefix)));
+  return match?.text ?? "";
+}
+
+export function mapboxFeatureLocation(feature: any): Partial<MapboxLocationValue> {
+  const street = feature.place_type?.includes("address")
+    ? [feature.address, feature.text].filter(Boolean).join(" ")
+    : "";
+  const [longitude, latitude] = feature.center ?? [];
+  const province = contextText(feature, ["region."]);
+  const place = contextText(feature, ["place.", "locality."]);
+  const district = contextText(feature, ["district.", "locality."]);
+  const neighborhood = contextText(feature, ["neighborhood."]);
+  const isKinshasa = province.toLowerCase() === "kinshasa";
+  return {
+    ...(Number.isFinite(longitude) && Number.isFinite(latitude) && { longitude, latitude }),
+    ...(province && { province }),
+    ...(isKinshasa ? { city: "Kinshasa" } : place && { city: place }),
+    ...(isKinshasa && place ? { commune: place } : district && { commune: district }),
+    ...(neighborhood && { neighborhood }),
+    ...(street && { avenue: street }),
+  };
+}
+
+export function MapboxLocationPreview({ value, onChange, className }: MapboxLocationPreviewProps) {
   const node = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<any>(null);
+  const markerRef = useRef<any>(null);
+  const mapLoaded = useRef(false);
+  const locationRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  const [locationStatus, setLocationStatus] = useState<string | null>(null);
+  locationRef.current = value;
+  onChangeRef.current = onChange;
+
+  const moveTo = (longitude: number, latitude: number, zoom = 15) => {
+    const map = mapRef.current;
+    if (!map) return;
+    markerRef.current?.setLngLat([longitude, latitude]);
+    if (!markerRef.current) return;
+    map.flyTo({ center: [longitude, latitude], zoom, duration: 700, essential: true });
+  };
+
   useEffect(() => {
     let map: any;
     let resizeObserver: ResizeObserver | undefined;
@@ -351,28 +410,118 @@ export function MapboxLocationPreview({ className }: { className?: string }) {
       resizeObserver = new ResizeObserver(resizeMap);
       resizeObserver.observe(node.current);
       map.once("load", () => {
+        if (cancelled) return;
+        mapLoaded.current = true;
         resizeMap();
         requestAnimationFrame(resizeMap);
+        const { longitude, latitude } = locationRef.current;
+        if (Number.isFinite(longitude) && Number.isFinite(latitude)) {
+          moveTo(longitude!, latitude!);
+        }
       });
-      new mapboxgl.Marker({ color: "#d946ef" }).setLngLat(KINSHASA).addTo(map);
-    });
+      markerRef.current = new mapboxgl.Marker({ color: "#d946ef" }).setLngLat(KINSHASA).addTo(map);
+      mapRef.current = map;
+    }).catch(() => undefined);
     return () => {
       cancelled = true;
+      mapLoaded.current = false;
       resizeObserver?.disconnect();
       map?.remove();
+      mapRef.current = null;
+      markerRef.current = null;
     };
   }, []);
+
+  const addressQuery = [
+    value.avenue,
+    value.neighborhood,
+    value.commune,
+    value.city,
+    value.province,
+    "RDC",
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  useEffect(() => {
+    if (!mapLoaded.current) return;
+    if (Number.isFinite(value.longitude) && Number.isFinite(value.latitude)) {
+      moveTo(value.longitude!, value.latitude!, 15);
+    }
+  }, [value.latitude, value.longitude]);
+
+  useEffect(() => {
+    if (addressQuery.length < 5) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(addressQuery)}.json?access_token=${encodeURIComponent(MAPBOX_TOKEN)}&country=cd&proximity=${KINSHASA[0]},${KINSHASA[1]}&limit=1&language=fr`;
+      void fetch(url, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Geocoding failed"))))
+        .then((data) => {
+          const [longitude, latitude] = data.features?.[0]?.center ?? [];
+          if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
+          onChangeRef.current({ longitude, latitude });
+          moveTo(longitude, latitude, 15);
+        })
+        .catch((error) => {
+          if (error.name !== "AbortError") console.warn("[Mapbox] geocoding impossible", error);
+        });
+    }, 700);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [addressQuery]);
+
+  const handleMapClick = (event: MouseEvent<HTMLDivElement>) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const point = [event.clientX - bounds.left, event.clientY - bounds.top] as [number, number];
+    const { lng, lat } = map.unproject(point);
+    moveTo(lng, lat);
+    onChangeRef.current({ longitude: lng, latitude: lat });
+    setLocationStatus("Recherche de l'adresse...");
+    const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${encodeURIComponent(MAPBOX_TOKEN)}&language=fr&types=address,neighborhood,district,locality,place,region`;
+    void fetch(url)
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Reverse geocoding failed"))))
+      .then((data) => {
+        const feature = data.features?.[0];
+        onChangeRef.current(
+          feature
+            ? { ...mapboxFeatureLocation(feature), longitude: lng, latitude: lat }
+            : { longitude: lng, latitude: lat },
+        );
+        setLocationStatus(feature ? "Adresse sélectionnée" : "Coordonnées sélectionnées");
+      })
+      .catch(() => {
+        setLocationStatus("Coordonnées sélectionnées (adresse introuvable)");
+        toast.error("Impossible de retrouver cette adresse. Les coordonnées ont été conservées.");
+      });
+  };
+
   return (
     <div
       className={cn("relative h-64 overflow-hidden rounded-2xl border border-border bg-muted", className)}
       aria-label="Carte Mapbox de la localisation approximative"
     >
       <img
-        src={staticMapUrl(KINSHASA, 11, "d946ef")}
-        alt="Localisation approximative à Kinshasa"
+        src={staticMapUrl(
+          Number.isFinite(value.longitude) && Number.isFinite(value.latitude)
+            ? [value.longitude!, value.latitude!]
+            : KINSHASA,
+          Number.isFinite(value.longitude) && Number.isFinite(value.latitude) ? 15 : 11,
+          "d946ef",
+        )}
+        alt="Localisation du bien"
         className="absolute inset-0 size-full object-cover"
       />
-      <div ref={node} className="absolute inset-0 size-full" />
+      <div ref={node} onClick={handleMapClick} className="absolute inset-0 size-full" />
+      {locationStatus ? (
+        <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-lg bg-surface/90 px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur">
+          {locationStatus}
+        </div>
+      ) : null}
     </div>
   );
 }

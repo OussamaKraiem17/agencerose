@@ -33,7 +33,7 @@ const NAV = [
   { label: "Accueil", href: "/" },
   { label: "Propriétés", href: "/proprietes" },
   { label: "Articles", href: "#annonces" },
-  { label: "À propos", href: "#services" },
+  { label: "À propos", href: "/a-propos" },
   { label: "Contactez-nous", href: "/contact" },
 ];
 
@@ -118,7 +118,7 @@ export function Header() {
                 size="iconSm"
                 aria-label="Notifications"
                 className={cn(
-                  "relative",
+                  "relative hidden sm:inline-flex",
                   onDark &&
                     "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
                 )}
@@ -150,7 +150,7 @@ export function Header() {
             aria-label={`Favoris (${favorites.length})`}
             onClick={() => requireAuth(() => navigate({ to: "/favoris" }))}
             className={cn(
-              "relative",
+              "relative hidden sm:inline-flex",
               onDark && "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
             )}
           >

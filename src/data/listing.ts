@@ -114,7 +114,8 @@ export interface ListingDraft {
   commune: string;
   neighborhood: string;
   avenue: string;
-  landmark: string;
+  latitude?: number;
+  longitude?: number;
   surfaceArea?: number;
   bedrooms?: number;
   bathrooms?: number;
@@ -143,7 +144,8 @@ export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   commune: "",
   neighborhood: "",
   avenue: "",
-  landmark: "",
+  latitude: undefined,
+  longitude: undefined,
   amenities: [],
   energy: "D",
   ges: "D",

@@ -90,7 +90,15 @@ export function Footer() {
                 {col.links.map((link) => (
                   <li key={link}>
                     <a
-                      href={link === "Nous contacter" ? "/contact" : "#top"}
+                      href={
+                        link === "Nous contacter"
+                          ? "/contact"
+                          : link === "À propos"
+                            ? "/a-propos"
+                            : link === "Nos équipes"
+                              ? "/a-propos#equipe"
+                              : "#top"
+                      }
                       className="text-sm text-ink-foreground/65 transition-colors hover:text-primary"
                     >
                       {link}

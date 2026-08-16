@@ -83,7 +83,8 @@ function fromPropertyDraft(property: any): ListingDraft {
     commune: property.commune ?? "",
     neighborhood: property.neighborhood ?? "",
     avenue: property.avenue ?? "",
-    landmark: property.landmark ?? "",
+    latitude: property.latitude == null ? undefined : Number(property.latitude),
+    longitude: property.longitude == null ? undefined : Number(property.longitude),
     surfaceArea: property.surfaceArea == null ? undefined : Number(property.surfaceArea),
     bedrooms: property.bedrooms ?? undefined,
     bathrooms: property.bathrooms ?? undefined,
@@ -135,7 +136,8 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
     commune: draft.commune || undefined,
     neighborhood: draft.neighborhood || undefined,
     avenue: draft.avenue || undefined,
-    landmark: draft.landmark || undefined,
+    latitude: draft.latitude,
+    longitude: draft.longitude,
     exactLocationConsent: false,
   };
 }

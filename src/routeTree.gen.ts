@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/_account'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AgencyRouteImport } from './routes/_agency'
 import { Route as CrmRouteImport } from './routes/_crm'
+import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as AgentRouteImport } from './routes/agent'
 import { Route as ApercuAnnonceRouteImport } from './routes/apercu-annonce'
 import { Route as ContactRouteImport } from './routes/contact'
@@ -99,6 +100,11 @@ const AgencyRoute = AgencyRouteImport.update({
 } as any)
 const CrmRoute = CrmRouteImport.update({
   id: '/_crm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AProposRoute = AProposRouteImport.update({
+  id: '/a-propos',
+  path: '/a-propos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AgentRoute = AgentRouteImport.update({
@@ -433,6 +439,7 @@ const CrmCrmVisitesRoute = CrmCrmVisitesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
   '/contact': typeof ContactRoute
@@ -501,6 +508,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
   '/contact': typeof ContactRoute
@@ -574,6 +582,7 @@ export interface FileRoutesById {
   '/_admin': typeof AdminRouteWithChildren
   '/_agency': typeof AgencyRouteWithChildren
   '/_crm': typeof CrmRouteWithChildren
+  '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
   '/contact': typeof ContactRoute
@@ -644,6 +653,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
     | '/contact'
@@ -712,6 +722,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
     | '/contact'
@@ -784,6 +795,7 @@ export interface FileRouteTypes {
     | '/_admin'
     | '/_agency'
     | '/_crm'
+    | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
     | '/contact'
@@ -857,6 +869,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AgencyRoute: typeof AgencyRouteWithChildren
   CrmRoute: typeof CrmRouteWithChildren
+  AProposRoute: typeof AProposRoute
   AgentRoute: typeof AgentRoute
   ApercuAnnonceRoute: typeof ApercuAnnonceRoute
   ContactRoute: typeof ContactRoute
@@ -901,6 +914,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof CrmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/a-propos': {
+      id: '/a-propos'
+      path: '/a-propos'
+      fullPath: '/a-propos'
+      preLoaderRoute: typeof AProposRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/agent': {
@@ -1517,6 +1537,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AgencyRoute: AgencyRouteWithChildren,
   CrmRoute: CrmRouteWithChildren,
+  AProposRoute: AProposRoute,
   AgentRoute: AgentRoute,
   ApercuAnnonceRoute: ApercuAnnonceRoute,
   ContactRoute: ContactRoute,
