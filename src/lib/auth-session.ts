@@ -40,3 +40,13 @@ export function takeLegacyRefreshToken(
   storage.removeItem(refreshTokenKey);
   return refreshToken;
 }
+
+export async function restoreAuthenticatedSession<TUser>(
+  loadUser: () => Promise<TUser>,
+  loadFavorites: () => Promise<string[]>,
+) {
+  const currentUser = await loadUser();
+  const favoriteIds = await loadFavorites().catch(() => []);
+
+  return { currentUser, favoriteIds };
+}

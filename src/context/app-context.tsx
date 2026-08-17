@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Property } from "@/lib/api";
+import { restoreAuthenticatedSession } from "@/lib/auth-session";
 import {
   clearAuthSession,
   getAccessToken,
@@ -85,8 +86,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       : refreshAuthSession().then(() => undefined);
 
     void restoreSession
-      .then(() => Promise.all([getCurrentUser(), getFavoritePropertyIds()]))
-      .then(([currentUser, favoriteIds]) => {
+      .then(() => restoreAuthenticatedSession(getCurrentUser, getFavoritePropertyIds))
+      .then(({ currentUser, favoriteIds }) => {
         if (cancelled) return;
         const name =
           `${currentUser.firstName ?? ""} ${currentUser.lastName ?? ""}`.trim() ||
