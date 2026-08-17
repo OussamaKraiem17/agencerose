@@ -8,19 +8,20 @@ import {
   Phone,
   Twitter,
 } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/shared/logo";
 
 const MAPS_URL =
   "https://www.google.com/maps/place/4%C2%B019'01.2%22S+15%C2%B017'10.3%22E/@-4.317009,15.286197,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-4.317009!4d15.286197?entry=ttu&g_ep=EgoyMDI2MDgxMi4wIKXMDSoASAFQAw%3D%3D";
 
 const MENU = [
-  { label: "Accueil", href: "/" },
-  { label: "Propriétés", href: "/proprietes" },
-  { label: "Déposer une annonce", href: "/deposer-une-annonce" },
-  { label: "À propos", href: "/a-propos" },
-  { label: "Notre équipe", href: "/a-propos#equipe" },
-  { label: "Contactez-nous", href: "/contact" },
-];
+  { label: "Accueil", to: "/" },
+  { label: "Propriétés", to: "/proprietes" },
+  { label: "Déposer une annonce", to: "/deposer-une-annonce" },
+  { label: "À propos", to: "/a-propos" },
+  { label: "Notre équipe", to: "/a-propos", hash: "equipe" },
+  { label: "Contactez-nous", to: "/contact" },
+] as const;
 
 const SOCIALS = [
   {
@@ -58,8 +59,7 @@ const CONTACTS = [
   { icon: Mail, label: "info@agenceroserdc.com", href: "mailto:info@agenceroserdc.com" },
 ];
 
-const footerLinkClass =
-  "text-sm text-ink-foreground/65 transition-colors hover:text-primary";
+const footerLinkClass = "text-sm text-ink-foreground/65 transition-colors hover:text-primary";
 
 export function Footer() {
   return (
@@ -69,8 +69,8 @@ export function Footer() {
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
             <Logo inverted />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-foreground/65">
-              Votre expert immobilier pour la vente et la location de villas, appartements, terrains et
-              opportunités rentables en République démocratique du Congo.
+              Votre expert immobilier pour la vente et la location de villas, appartements, terrains
+              et opportunités rentables en République démocratique du Congo.
             </p>
           </div>
 
@@ -78,9 +78,13 @@ export function Footer() {
             <ul className="space-y-2.5">
               {MENU.map((item) => (
                 <li key={item.label}>
-                  <a href={item.href} className={footerLinkClass}>
+                  <Link
+                    to={item.to}
+                    hash={"hash" in item ? item.hash : undefined}
+                    className={footerLinkClass}
+                  >
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

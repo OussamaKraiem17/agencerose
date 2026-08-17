@@ -1,7 +1,16 @@
 import placeholderImage from "@/assets/hero.jpg";
-import { AuthSessionState, takeLegacyRefreshToken } from "@/lib/auth-session";
+import {
+  AuthSessionState,
+  isDefinitiveAuthFailure,
+  isRefreshRotationConflict,
+  resolveApiUrl,
+  takeLegacyRefreshToken,
+} from "@/lib/auth-session";
 
-export const apiUrl = import.meta.env["VITE_API_URL"] ?? "http://localhost:3000/api/v1";
+export const apiUrl = resolveApiUrl(
+  import.meta.env["VITE_API_URL"],
+  typeof window === "undefined" ? undefined : window.location,
+);
 
 export type PropertyType =
   | "Appartement"
@@ -122,7 +131,66 @@ const typeMap: Record<string, PropertyType> = {
   OTHER: "Autre",
 };
 
-function normalizeAddress(raw: any) {
+type RawProperty = {
+  id: string;
+  reference?: string;
+  title?: string;
+  transactionType?: string;
+  type?: string;
+  price?: number | string;
+  surfaceArea?: number | string | null;
+  landArea?: number | string | null;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  address?: string;
+  avenue?: string;
+  landmark?: string;
+  commune?: string;
+  neighborhood?: string;
+  city?: string;
+  province?: string;
+  postalCode?: string;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  energy?: Property["energy"];
+  media?: Array<{ type?: string; url?: string }>;
+  amenities?: string[];
+  agencyId?: string;
+  isVerified?: boolean;
+  publishedAt?: string | null;
+  createdAt?: string;
+  description?: string;
+  currency?: string;
+  yearBuilt?: number | null;
+  condition?: string | null;
+  agency?: {
+    id: string;
+    name: string;
+    address?: string | null;
+    description?: string | null;
+    logoUrl?: string | null;
+    publicPhone?: string | null;
+    publicEmail?: string | null;
+    websiteUrl?: string | null;
+    verificationStatus?: string;
+    partnershipStatus?: string;
+    _count?: { properties?: number };
+  } | null;
+  agent?: {
+    id: string;
+    photoUrl?: string | null;
+    verificationStatus?: string;
+    user?: {
+      id?: string;
+      firstName?: string;
+      lastName?: string;
+      phone?: string | null;
+      email?: string | null;
+    };
+  } | null;
+};
+
+function normalizeAddress(raw: RawProperty) {
   const parts = [
     raw.address,
     raw.avenue,
@@ -135,7 +203,7 @@ function normalizeAddress(raw: any) {
   return parts.join(" • ") || "Adresse indisponible";
 }
 
-export function normalizeProperty(raw: any): Property {
+export function normalizeProperty(raw: RawProperty): Property {
   const price = Number(raw.price ?? 0);
   const surface =
     raw.surfaceArea != null
@@ -147,9 +215,7 @@ export function normalizeProperty(raw: any): Property {
   const bathrooms = raw.bathrooms ?? 0;
   const rooms = bedrooms || bathrooms || 1;
   const images = Array.isArray(raw.media)
-    ? raw.media
-        .filter((item: any) => item?.type === "PHOTO" && item?.url)
-        .map((item: any) => item.url)
+    ? raw.media.filter((item) => item.type === "PHOTO" && item.url).map((item) => item.url!)
     : [];
   const agency = raw.agency
     ? {
@@ -288,7 +354,7 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
   const contentType = response.headers.get("content-type") || "";
   const text = await response.text();
 
-  let payload: any;
+  let payload: unknown;
   if (contentType.includes("application/json")) {
     try {
       payload = JSON.parse(text);
@@ -301,38 +367,70 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
 
   if (!response.ok) {
     const message =
-      typeof payload === "object" && payload?.message
+      typeof payload === "object" && payload !== null && "message" in payload
         ? payload.message
         : payload || response.statusText;
-    throw new Error(String(message));
+    throw new ApiError(String(message), response.status, payload);
   }
 
   return payload as T;
 }
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly payload: unknown,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 export async function refreshAuthSession() {
   return authSession.runRefresh(async () => {
     const legacyRefreshToken = migrateLegacyRefreshToken();
-    const response = await apiFetch(`${apiUrl}/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {}),
-    });
+    const refreshRequest = () =>
+      apiFetch(`${apiUrl}/auth/refresh`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify(legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {}),
+      });
+
+    let response = await refreshRequest();
+    if (response.status === 401) {
+      const payload = await response
+        .clone()
+        .json()
+        .catch(() => null);
+
+      if (isRefreshRotationConflict(response.status, payload)) {
+        await new Promise((resolve) => window.setTimeout(resolve, 300));
+        response = await refreshRequest();
+      }
+    }
 
     try {
       const tokens = await parseApiResponse<AuthTokens>(response);
       setAuthSession(tokens);
       return tokens.accessToken;
     } catch (error) {
-      clearAuthSession();
+      if (isDefinitiveAuthFailure(error)) {
+        clearAuthSession();
+      }
       throw error;
     }
   });
 }
 
+/*
+ * All authenticated requests share the in-memory access token. A single
+ * refresh promise prevents a burst of 401 responses from rotating the cookie
+ * more than once within the same browser context.
+ */
 export async function authFetch<T>(
   input: RequestInfo,
   init: RequestInit = {},
@@ -389,7 +487,7 @@ export async function registerUser(dto: {
     body: JSON.stringify(dto),
   });
 
-  return parseApiResponse<any>(response);
+  return parseApiResponse<Record<string, unknown>>(response);
 }
 
 export type CurrentUser = {
@@ -1654,12 +1752,28 @@ export type PropertyDraftPayload = {
   exactLocationConsent?: boolean;
 };
 
+export type PropertyDraftDetails = PropertyDraftPayload & {
+  id: string;
+  status?: MyPropertyStatus;
+  amenities?: string[];
+  media?: Array<{ id?: string; type?: string; url?: string; order?: number }>;
+  documents?: Array<{ id?: string; type?: string; url?: string; isPrivate?: boolean }>;
+  agency?: {
+    name?: string;
+    logoUrl?: string;
+    publicPhone?: string;
+    publicEmail?: string;
+    verificationStatus?: string;
+  };
+  agent?: { user?: { firstName?: string; lastName?: string; phone?: string; email?: string } };
+};
+
 export async function ensureOwnerProfile() {
-  return authFetch<any>(`${apiUrl}/users/me/owner-profile`, { method: "POST" });
+  return authFetch<Record<string, unknown>>(`${apiUrl}/users/me/owner-profile`, { method: "POST" });
 }
 
 export async function createProperty(payload: PropertyDraftPayload) {
-  return authFetch<any>(`${apiUrl}/properties`, {
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/properties`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1667,7 +1781,7 @@ export async function createProperty(payload: PropertyDraftPayload) {
 }
 
 export async function getMyPropertyDrafts() {
-  return authFetch<any[]>(`${apiUrl}/properties/me/drafts`);
+  return authFetch<PropertyDraftDetails[]>(`${apiUrl}/properties/me/drafts`);
 }
 
 export type MyPropertyStatus =
@@ -1717,11 +1831,11 @@ export async function getMyPropertyListings() {
 }
 
 export async function getPropertyById(propertyId: string) {
-  return authFetch<any>(`${apiUrl}/properties/${propertyId}`);
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/properties/${propertyId}`);
 }
 
 export async function updateProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
-  return authFetch<any>(`${apiUrl}/properties/${propertyId}`, {
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/properties/${propertyId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1729,13 +1843,13 @@ export async function updateProperty(propertyId: string, payload: Partial<Proper
 }
 
 export async function submitPropertyForVerification(propertyId: string) {
-  return authFetch<any>(`${apiUrl}/properties/${propertyId}/submit-verification`, {
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/properties/${propertyId}/submit-verification`, {
     method: "POST",
   });
 }
 
 export async function addPropertyMedia(propertyId: string, url: string) {
-  return authFetch<any>(`${apiUrl}/properties/${propertyId}/media`, {
+  return authFetch<{ id: string; url: string }>(`${apiUrl}/properties/${propertyId}/media`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "PHOTO", url }),
@@ -1760,7 +1874,7 @@ export async function removePropertyMediaByUrl(propertyId: string, url: string) 
 }
 
 export async function addPropertyDocument(propertyId: string, url: string) {
-  return authFetch<any>(`${apiUrl}/properties/${propertyId}/documents`, {
+  return authFetch<{ id: string; url: string }>(`${apiUrl}/properties/${propertyId}/documents`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "OTHER", url }),
@@ -1787,7 +1901,7 @@ export async function getMyFavorites(): Promise<FavoriteRecord[]> {
       id: string;
       propertyId: string;
       createdAt: string;
-      property: Record<string, any>;
+      property: Parameters<typeof normalizeProperty>[0];
     }>
   >(`${apiUrl}/properties/favorites/me`);
   return favorites.map((favorite) => ({
@@ -1812,7 +1926,7 @@ export type Appointment = {
 };
 
 export async function getMyAppointments() {
-  const appointments = await authFetch<Array<Record<string, any>>>(`${apiUrl}/appointments/me`);
+  const appointments = await authFetch<Array<Record<string, unknown>>>(`${apiUrl}/appointments/me`);
   return appointments.map((appointment) => ({
     ...appointment,
     property: normalizeProperty(appointment["property"]),
@@ -1824,7 +1938,7 @@ export async function createAppointment(payload: {
   requestedSlot: string;
   notes?: string;
 }) {
-  const appointment = await authFetch<Record<string, any>>(`${apiUrl}/appointments`, {
+  const appointment = await authFetch<Record<string, unknown>>(`${apiUrl}/appointments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1945,7 +2059,16 @@ export type ConversationSummary = {
 
 export type Conversation = ConversationSummary & { messages: ConversationMessage[] };
 
-function normalizeConversation(conversation: any): Conversation {
+type RawConversation = Omit<Conversation, "property" | "messages"> & {
+  property?: RawProperty | null;
+  messages?: ConversationMessage[];
+};
+
+type RawConversationSummary = Omit<ConversationSummary, "property"> & {
+  property?: RawProperty | null;
+};
+
+function normalizeConversation(conversation: RawConversation): Conversation {
   return {
     ...conversation,
     property: conversation.property ? normalizeProperty(conversation.property) : null,
@@ -1954,7 +2077,9 @@ function normalizeConversation(conversation: any): Conversation {
 }
 
 export async function getMyConversations() {
-  const conversations = await authFetch<Array<any>>(`${apiUrl}/messages/conversations`);
+  const conversations = await authFetch<RawConversationSummary[]>(
+    `${apiUrl}/messages/conversations`,
+  );
   return conversations.map((conversation) => ({
     ...conversation,
     property: conversation.property ? normalizeProperty(conversation.property) : null,
@@ -1963,7 +2088,7 @@ export async function getMyConversations() {
 
 export async function getConversation(conversationId: string) {
   return normalizeConversation(
-    await authFetch<any>(`${apiUrl}/messages/conversations/${conversationId}`),
+    await authFetch<RawConversation>(`${apiUrl}/messages/conversations/${conversationId}`),
   );
 }
 
@@ -2026,11 +2151,11 @@ export async function changePassword(currentPassword: string, newPassword: strin
 }
 
 export async function exportPersonalData() {
-  return authFetch<Record<string, any>>(`${apiUrl}/users/me/export`);
+  return authFetch<Record<string, unknown>>(`${apiUrl}/users/me/export`);
 }
 
 export async function deleteCurrentUser() {
-  const result = await authFetch<any>(`${apiUrl}/users/me`, { method: "DELETE" });
+  const result = await authFetch<{ success?: boolean }>(`${apiUrl}/users/me`, { method: "DELETE" });
   clearAuthSession();
   return result;
 }
@@ -2210,23 +2335,23 @@ export function getAdminAudit(
 }
 
 export function getAdminSupport() {
-  return authFetch<any[]>(`${apiUrl}/admin/support`);
+  return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/support`);
 }
 
 export function getAdminReports() {
-  return authFetch<any[]>(`${apiUrl}/admin/reports`);
+  return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/reports`);
 }
 
 export function getAdminContent() {
-  return authFetch<any[]>(`${apiUrl}/admin/content`);
+  return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/content`);
 }
 
 export function getAdminTasks() {
-  return authFetch<any[]>(`${apiUrl}/admin/tasks`);
+  return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/tasks`);
 }
 
 export function getAdminModerationHistory() {
-  return authFetch<any[]>(`${apiUrl}/admin/moderation-history`);
+  return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/moderation-history`);
 }
 
 export type InternalRole = "MANAGER" | "MODERATOR" | "FINANCE" | "ADMIN" | "SUPER_ADMIN";

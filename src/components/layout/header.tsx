@@ -31,12 +31,12 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 const NAV = [
-  { label: "Accueil", href: "/" },
-  { label: "Propriétés", href: "/proprietes" },
-  { label: "Articles", href: "#annonces" },
-  { label: "À propos", href: "/a-propos" },
-  { label: "Contactez-nous", href: "/contact" },
-];
+  { label: "Accueil", to: "/" },
+  { label: "Propriétés", to: "/proprietes" },
+  { label: "Articles", to: "/", hash: "annonces" },
+  { label: "À propos", to: "/a-propos" },
+  { label: "Contactez-nous", to: "/contact" },
+] as const;
 
 const NOTIFICATIONS = [
   {
@@ -104,9 +104,10 @@ export function Header() {
           aria-label="Navigation principale"
         >
           {NAV.map((item) => (
-            <a
+            <Link
               key={item.label}
-              href={item.href}
+              to={item.to}
+              hash={"hash" in item ? item.hash : undefined}
               className={cn(
                 "relative rounded-full px-3 py-2 text-[13px] font-semibold transition-colors",
                 onDark
@@ -115,7 +116,7 @@ export function Header() {
               )}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -315,14 +316,15 @@ export function Header() {
                 </div>
                 <nav className="flex-1 overflow-y-auto p-3">
                   {NAV.map((item) => (
-                    <a
+                    <Link
                       key={item.label}
-                      href={item.href}
+                      to={item.to}
+                      hash={"hash" in item ? item.hash : undefined}
                       onClick={() => setMobileOpen(false)}
                       className="block rounded-xl px-4 py-3 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
                     >
                       {item.label}
-                    </a>
+                    </Link>
                   ))}
                 </nav>
                 <div className="space-y-2 border-t border-border p-4">

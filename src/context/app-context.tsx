@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Property } from "@/lib/api";
-import { restoreAuthenticatedSession } from "@/lib/auth-session";
+import { isDefinitiveAuthFailure, restoreAuthenticatedSession } from "@/lib/auth-session";
 import {
   clearAuthSession,
   getAccessToken,
@@ -111,14 +111,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         persistFavorites(favoriteIds);
         window.localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (cancelled) return;
-        clearAuthSession();
-        setUser(null);
-        setFavorites([]);
+        if (isDefinitiveAuthFailure(error)) {
+          clearAuthSession();
+          setUser(null);
+          setFavorites([]);
+          window.localStorage.removeItem(USER_KEY);
+          window.localStorage.removeItem(FAV_KEY);
+        }
         setIsAuthLoading(false);
-        window.localStorage.removeItem(USER_KEY);
-        window.localStorage.removeItem(FAV_KEY);
       });
 
     return () => {

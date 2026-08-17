@@ -50,3 +50,34 @@ export async function restoreAuthenticatedSession<TUser>(
 
   return { currentUser, favoriteIds };
 }
+
+export function resolveApiUrl(
+  configuredUrl: string | undefined,
+  browserLocation?: { protocol: string; hostname: string },
+) {
+  if (configuredUrl?.trim()) return configuredUrl.trim().replace(/\/$/, "");
+
+  if (browserLocation) {
+    return `${browserLocation.protocol}//${browserLocation.hostname}:3000/api/v1`;
+  }
+
+  return "http://localhost:3000/api/v1";
+}
+
+export function isRefreshRotationConflict(status: number, payload: unknown) {
+  return (
+    status === 401 &&
+    typeof payload === "object" &&
+    payload !== null &&
+    "code" in payload &&
+    payload.code === "REFRESH_TOKEN_ROTATED"
+  );
+}
+
+export function isDefinitiveAuthFailure(error: unknown) {
+  if (typeof error !== "object" || error === null || !("status" in error)) {
+    return false;
+  }
+
+  return error.status === 401 || error.status === 403;
+}
