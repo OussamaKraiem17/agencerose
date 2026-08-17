@@ -14,6 +14,7 @@ import {
   getCurrentUser,
   getFavoritePropertyIds,
   logoutUser,
+  refreshAuthSession,
   togglePropertyFavorite,
 } from "@/lib/api";
 
@@ -79,16 +80,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* ignore corrupted storage */
     }
 
-    if (!getAccessToken()) {
-      setUser(null);
-      setIsAuthLoading(false);
-      window.localStorage.removeItem(USER_KEY);
-      return () => {
-        cancelled = true;
-      };
-    }
+    const restoreSession = getAccessToken()
+      ? Promise.resolve()
+      : refreshAuthSession().then(() => undefined);
 
-    void Promise.all([getCurrentUser(), getFavoritePropertyIds()])
+    void restoreSession
+      .then(() => Promise.all([getCurrentUser(), getFavoritePropertyIds()]))
       .then(([currentUser, favoriteIds]) => {
         if (cancelled) return;
         const name =

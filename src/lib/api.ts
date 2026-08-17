@@ -1,4 +1,5 @@
 import placeholderImage from "@/assets/hero.jpg";
+import { AuthSessionState, takeLegacyRefreshToken } from "@/lib/auth-session";
 
 export const apiUrl = import.meta.env["VITE_API_URL"] ?? "http://localhost:3000/api/v1";
 
@@ -79,6 +80,9 @@ export interface SearchPropertiesParams {
   bathrooms?: number;
   amenities?: string[];
   isVerified?: boolean;
+  latitude?: number;
+  longitude?: number;
+  radiusKm?: number;
   boundsNorth?: number;
   boundsSouth?: number;
   boundsEast?: number;
@@ -225,7 +229,7 @@ export async function searchProperties(
     url.searchParams.set(key, String(value));
   });
 
-  const response = await fetch(url.toString(), {
+  const response = await apiFetch(url.toString(), {
     headers: { Accept: "application/json" },
   });
 
@@ -241,39 +245,43 @@ export async function searchProperties(
   };
 }
 
-const ACCESS_TOKEN_KEY = "immo-rose:accessToken";
-const REFRESH_TOKEN_KEY = "immo-rose:refreshToken";
-let refreshPromise: Promise<AuthTokens> | null = null;
+const LEGACY_ACCESS_TOKEN_KEY = "immo-rose:accessToken";
+const LEGACY_REFRESH_TOKEN_KEY = "immo-rose:refreshToken";
+const authSession = new AuthSessionState();
 
 export type AuthTokens = {
   accessToken: string;
-  refreshToken: string;
 };
 
-function getStoredAccessToken() {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  return fetch(input, { ...init, credentials: "include" });
 }
 
-function getStoredRefreshToken() {
+function migrateLegacyRefreshToken() {
   if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  return takeLegacyRefreshToken(
+    window.localStorage,
+    LEGACY_ACCESS_TOKEN_KEY,
+    LEGACY_REFRESH_TOKEN_KEY,
+  );
 }
 
 export function getAccessToken() {
-  return getStoredAccessToken();
+  return typeof window === "undefined" ? null : authSession.getAccessToken();
 }
 
 export function setAuthSession(tokens: AuthTokens) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
-  window.localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+  authSession.setAccessToken(tokens.accessToken);
+  window.localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
 }
 
 export function clearAuthSession() {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
-  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+  authSession.clear();
+  window.localStorage.removeItem(LEGACY_ACCESS_TOKEN_KEY);
+  window.localStorage.removeItem(LEGACY_REFRESH_TOKEN_KEY);
 }
 
 async function parseApiResponse<T>(response: Response): Promise<T> {
@@ -303,36 +311,26 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
 }
 
 export async function refreshAuthSession() {
-  const refreshToken = getStoredRefreshToken();
-  if (!refreshToken) {
-    clearAuthSession();
-    throw new Error("Session expirée");
-  }
-
-  if (!refreshPromise) {
-    refreshPromise = fetch(`${apiUrl}/auth/refresh`, {
+  return authSession.runRefresh(async () => {
+    const legacyRefreshToken = migrateLegacyRefreshToken();
+    const response = await apiFetch(`${apiUrl}/auth/refresh`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify({ refreshToken }),
-    })
-      .then((response) => parseApiResponse<AuthTokens>(response))
-      .then((tokens) => {
-        setAuthSession(tokens);
-        return tokens;
-      })
-      .catch((error) => {
-        clearAuthSession();
-        throw error;
-      })
-      .finally(() => {
-        refreshPromise = null;
-      });
-  }
+      body: JSON.stringify(legacyRefreshToken ? { refreshToken: legacyRefreshToken } : {}),
+    });
 
-  return refreshPromise;
+    try {
+      const tokens = await parseApiResponse<AuthTokens>(response);
+      setAuthSession(tokens);
+      return tokens.accessToken;
+    } catch (error) {
+      clearAuthSession();
+      throw error;
+    }
+  });
 }
 
 export async function authFetch<T>(
@@ -340,19 +338,19 @@ export async function authFetch<T>(
   init: RequestInit = {},
   allowRefresh = true,
 ) {
-  const accessToken = getStoredAccessToken();
+  const currentAccessToken = getAccessToken();
   const headers = new Headers(init.headers ?? {});
 
-  if (accessToken) {
-    headers.set("Authorization", `Bearer ${accessToken}`);
+  if (currentAccessToken) {
+    headers.set("Authorization", `Bearer ${currentAccessToken}`);
   }
 
   if (!headers.has("Accept")) {
     headers.set("Accept", "application/json");
   }
 
-  const response = await fetch(input, { ...init, headers });
-  if (response.status === 401 && allowRefresh && getStoredRefreshToken()) {
+  const response = await apiFetch(input, { ...init, headers });
+  if (response.status === 401 && allowRefresh) {
     await refreshAuthSession();
     return authFetch<T>(input, init, false);
   }
@@ -362,7 +360,7 @@ export async function authFetch<T>(
 }
 
 export async function loginUser(dto: { email: string; password: string }) {
-  const response = await fetch(`${apiUrl}/auth/login`, {
+  const response = await apiFetch(`${apiUrl}/auth/login`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -382,7 +380,7 @@ export async function registerUser(dto: {
   email: string;
   password: string;
 }) {
-  const response = await fetch(`${apiUrl}/auth/register`, {
+  const response = await apiFetch(`${apiUrl}/auth/register`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1373,7 +1371,7 @@ export function createPublicLead(payload: {
   phone?: string;
   message?: string;
 }) {
-  return fetch(`${apiUrl}/crm/leads/public`, {
+  return apiFetch(`${apiUrl}/crm/leads/public`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify(payload),
@@ -1496,7 +1494,7 @@ export function inviteAgencyMember(payload: { email: string; role: AgencyMember[
 }
 
 export function getAgencyInvitation(token: string) {
-  return fetch(`${apiUrl}/agencies/invitations/${encodeURIComponent(token)}`, {
+  return apiFetch(`${apiUrl}/agencies/invitations/${encodeURIComponent(token)}`, {
     headers: { Accept: "application/json" },
   }).then((response) => parseApiResponse<AgencyInvitationDetails>(response));
 }
@@ -1618,16 +1616,13 @@ export async function updateCurrentUser(
 }
 
 export async function logoutUser() {
-  const refreshToken = getStoredRefreshToken();
-
   try {
-    if (refreshToken) {
-      await authFetch<void>(`${apiUrl}/auth/logout`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
-      });
-    }
+    const response = await apiFetch(`${apiUrl}/auth/logout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    await parseApiResponse<void>(response);
   } finally {
     clearAuthSession();
   }
@@ -2306,7 +2301,7 @@ export function removeInternalStaff(id: string) {
 }
 
 export function getInternalStaffInvitation(token: string) {
-  return fetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}`, {
+  return apiFetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}`, {
     headers: { Accept: "application/json" },
   }).then((response) =>
     parseApiResponse<{
@@ -2321,7 +2316,7 @@ export function acceptInternalStaffInvitation(
   token: string,
   payload: { firstName: string; lastName: string; password: string },
 ) {
-  return fetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}/accept`, {
+  return apiFetch(`${apiUrl}/internal-invitations/${encodeURIComponent(token)}/accept`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
