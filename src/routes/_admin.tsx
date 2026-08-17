@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_admin")({
   component: AdminLayout,
 });
 
-function AdminLayout() {
+export function AdminLayout() {
   const navigate = useNavigate();
   const { isAuthLoading, openAuth } = useApp();
   const hasToken = Boolean(getAccessToken());

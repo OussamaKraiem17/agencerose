@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_agency")({
   component: AgencyLayout,
 });
 
-function AgencyLayout() {
+export function AgencyLayout() {
   const context = useQuery({
     queryKey: ["agency", "context"],
     queryFn: getAgencyContext,
@@ -37,7 +37,11 @@ function AgencyLayout() {
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
-        <AppSidebar agency={context.data.agency} subscription={context.data.subscription} quotas={context.data.quotas} />
+        <AppSidebar
+          agency={context.data.agency}
+          subscription={context.data.subscription}
+          quotas={context.data.quotas}
+        />
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar member={context.data.member} quotas={context.data.quotas} />
           <main className="flex-1 p-4">

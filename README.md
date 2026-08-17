@@ -32,7 +32,7 @@ No placeholder ugly design.
 
 The website must feel like a premium SaaS application.
 
---------------------------------------------------
+---
 
 GENERAL DESIGN
 
@@ -82,7 +82,7 @@ Tablet
 
 Mobile
 
---------------------------------------------------
+---
 
 HEADER
 
@@ -128,7 +128,7 @@ Large red rounded button
 
 Dropdown account menu after login.
 
---------------------------------------------------
+---
 
 AUTHENTICATION
 
@@ -154,7 +154,7 @@ Error messages
 
 Beautiful authentication modal.
 
---------------------------------------------------
+---
 
 HERO SECTION
 
@@ -174,7 +174,7 @@ Search over thousands of properties across Tunisia.
 
 Animated search box.
 
---------------------------------------------------
+---
 
 ADVANCED SEARCH BAR
 
@@ -240,7 +240,7 @@ Search button.
 
 Filters button opens advanced filter drawer.
 
---------------------------------------------------
+---
 
 MAPBOX SECTION
 
@@ -286,7 +286,7 @@ Mapbox map
 
 Infinite scrolling.
 
---------------------------------------------------
+---
 
 FEATURED PROPERTIES
 
@@ -322,7 +322,7 @@ CTA:
 
 Voir le détail
 
---------------------------------------------------
+---
 
 PROPERTY CARD DESIGN
 
@@ -340,7 +340,7 @@ Icons.
 
 Quick actions.
 
---------------------------------------------------
+---
 
 POPULAR CITIES
 
@@ -364,7 +364,7 @@ number of listings
 
 Explore button
 
---------------------------------------------------
+---
 
 PROPERTY TYPES
 
@@ -384,7 +384,7 @@ Bureau
 
 Each category has beautiful icon.
 
---------------------------------------------------
+---
 
 SERVICES SECTION
 
@@ -398,7 +398,7 @@ Sell
 
 Nice illustrations.
 
---------------------------------------------------
+---
 
 WHY CHOOSE US
 
@@ -422,7 +422,7 @@ Customer satisfaction
 
 Animated counters.
 
---------------------------------------------------
+---
 
 LATEST ARTICLES
 
@@ -436,7 +436,7 @@ Category badge.
 
 Reading time.
 
---------------------------------------------------
+---
 
 REAL ESTATE AGENCIES
 
@@ -448,7 +448,7 @@ Rating.
 
 Properties count.
 
---------------------------------------------------
+---
 
 TESTIMONIALS
 
@@ -460,7 +460,7 @@ Stars.
 
 Review.
 
---------------------------------------------------
+---
 
 MOBILE APP SECTION
 
@@ -470,7 +470,7 @@ App Store button.
 
 Google Play button.
 
---------------------------------------------------
+---
 
 NEWSLETTER
 
@@ -480,7 +480,7 @@ Email field.
 
 Subscribe button.
 
---------------------------------------------------
+---
 
 FOOTER
 
@@ -500,7 +500,7 @@ Contact
 
 Social media icons.
 
---------------------------------------------------
+---
 
 PROPERTY QUICK PREVIEW
 
@@ -522,7 +522,7 @@ Map
 
 Contact buttons
 
---------------------------------------------------
+---
 
 FAVORITES
 
@@ -532,7 +532,7 @@ Save property.
 
 Persistent local state.
 
---------------------------------------------------
+---
 
 NOTIFICATIONS
 
@@ -542,7 +542,7 @@ Dropdown.
 
 Recent activities.
 
---------------------------------------------------
+---
 
 ACCOUNT MENU
 
@@ -558,7 +558,7 @@ Settings
 
 Logout
 
---------------------------------------------------
+---
 
 MICRO INTERACTIONS
 
@@ -574,7 +574,7 @@ Hover
 
 Smooth transitions.
 
---------------------------------------------------
+---
 
 LOADING
 
@@ -582,13 +582,13 @@ Beautiful skeleton loaders.
 
 Lazy loading.
 
---------------------------------------------------
+---
 
 EMPTY STATES
 
 Premium illustrations.
 
---------------------------------------------------
+---
 
 404 PAGE
 
@@ -596,7 +596,7 @@ Beautiful illustration.
 
 Back home button.
 
---------------------------------------------------
+---
 
 ACCESSIBILITY
 
@@ -606,7 +606,7 @@ ARIA labels.
 
 Proper focus.
 
---------------------------------------------------
+---
 
 SEO
 
@@ -618,7 +618,7 @@ Open Graph
 
 Structured Data
 
---------------------------------------------------
+---
 
 MAPBOX
 
@@ -644,7 +644,7 @@ Fullscreen.
 
 Navigation controls.
 
---------------------------------------------------
+---
 
 LOGIN EXPERIENCE
 
@@ -668,7 +668,7 @@ Publish properties
 
 When clicking these actions, open Login Modal.
 
---------------------------------------------------
+---
 
 VISUAL STYLE
 
@@ -728,3 +728,16 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+## Frontend tests
+
+The targeted frontend suite uses Vitest, Testing Library, the real TanStack Router and QueryClient,
+and MSW for HTTP contracts.
+
+```sh
+npm test
+npm run test:ci
+```
+
+`npm test` runs the suite once for local development. `npm run test:ci` also writes the V8 coverage
+report to `coverage/`; coverage is informational and has no artificial global threshold.

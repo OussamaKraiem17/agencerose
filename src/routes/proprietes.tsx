@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SearchX } from "lucide-react";
@@ -10,8 +10,10 @@ import { LazyPropertyDrawer } from "@/components/property/lazy-property-drawer";
 import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 import { Button } from "@/components/ui/button";
 import { searchProperties, type SearchPropertiesParams } from "@/lib/api";
+import { parsePropertySearch, serializePropertySearch } from "@/lib/property-search";
 
 export const Route = createFileRoute("/proprietes")({
+  validateSearch: parsePropertySearch,
   head: () => ({
     meta: [
       { title: "Propriétés | AgenceRose" },
@@ -25,10 +27,8 @@ export const Route = createFileRoute("/proprietes")({
 });
 
 function ProprietesPage() {
-  const [searchParams, setSearchParams] = useState<SearchPropertiesParams>({
-    page: 1,
-    limit: 100,
-  });
+  const searchParams = Route.useSearch();
+  const navigate = Route.useNavigate();
   const query = useQuery({
     queryKey: ["all-properties", searchParams],
     queryFn: () => searchProperties(searchParams),
@@ -52,7 +52,13 @@ function ProprietesPage() {
               Trouvez le bien qui correspond à votre projet, puis contactez directement son agence.
             </p>
             <div className="mt-8">
-              <SearchBar variant="inline" onSearch={setSearchParams} />
+              <SearchBar
+                variant="inline"
+                initialParams={searchParams}
+                onSearch={(next) =>
+                  void navigate({ search: serializePropertySearch(next), replace: true })
+                }
+              />
             </div>
           </div>
         </section>

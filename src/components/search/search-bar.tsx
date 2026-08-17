@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Search, SlidersHorizontal, MapPin, Home, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -57,9 +57,11 @@ const typeMap: Record<(typeof TYPES)[number], SearchPropertiesParams["type"] | u
 
 export function SearchBar({
   onSearch,
+  initialParams,
   variant = "hero",
 }: {
   onSearch?: (params: SearchPropertiesParams) => void;
+  initialParams?: SearchPropertiesParams;
   variant?: "hero" | "inline";
 }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Acheter");
@@ -71,6 +73,30 @@ export function SearchBar({
   const [bathrooms, setBathrooms] = useState("Tous");
   const [extras, setExtras] = useState<string[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!initialParams) return;
+
+    const nextTab =
+      initialParams.type === "LAND"
+        ? "Terrain"
+        : initialParams.transactionType === "RENTAL_LONG"
+          ? "Louer"
+          : initialParams.transactionType === "NEW_DEVELOPMENT"
+            ? "Neuf"
+            : "Acheter";
+    const nextType =
+      TYPES.find((candidate) => typeMap[candidate] === initialParams.type) ?? "Tous les biens";
+
+    setTab(nextTab);
+    setLocation(initialParams.query ?? "");
+    setType(nextType);
+    setPrice([initialParams.minPrice ?? 0, initialParams.maxPrice ?? MAX_PRICE]);
+    setSurface([initialParams.minSurfaceArea ?? 0, initialParams.maxSurfaceArea ?? MAX_SURFACE]);
+    setRooms(initialParams.bedrooms ? `${initialParams.bedrooms}+` : "Tous");
+    setBathrooms(initialParams.bathrooms ? `${initialParams.bathrooms}+` : "Tous");
+    setExtras(initialParams.amenities ?? []);
+  }, [initialParams]);
 
   const toggle = (list: string[], setList: (v: string[]) => void, value: string) =>
     setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
