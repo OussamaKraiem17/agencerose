@@ -33,7 +33,7 @@ import { toast } from "sonner";
 const NAV = [
   { label: "Accueil", to: "/" },
   { label: "Propriétés", to: "/proprietes" },
-  { label: "Articles", to: "/", hash: "annonces" },
+  { label: "Articles", to: "/articles" },
   { label: "À propos", to: "/a-propos" },
   { label: "Contactez-nous", to: "/contact" },
 ] as const;

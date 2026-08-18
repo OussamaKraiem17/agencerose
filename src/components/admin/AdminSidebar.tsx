@@ -13,6 +13,7 @@ import {
   ScrollText,
   Bell,
   Settings,
+  Newspaper,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboard, getCurrentUser } from "@/lib/api";
@@ -57,6 +58,10 @@ const groupes: { titre: string; items: Item[] }[] = [
       { to: "/admin/visites", label: "Demandes de visite", icon: CalendarCheck },
       { to: "/admin/follow-ups", label: "Relances CRM", icon: CalendarClock },
     ],
+  },
+  {
+    titre: "Contenu",
+    items: [{ to: "/admin/articles", label: "Articles du site", icon: Newspaper }],
   },
   {
     titre: "Système",

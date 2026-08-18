@@ -17,6 +17,7 @@ import { Route as CrmRouteImport } from './routes/_crm'
 import { Route as AProposRouteImport } from './routes/a-propos'
 import { Route as AgentRouteImport } from './routes/agent'
 import { Route as ApercuAnnonceRouteImport } from './routes/apercu-annonce'
+import { Route as ArticlesRouteImport } from './routes/articles'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DeposerUneAnnonceRouteImport } from './routes/deposer-une-annonce'
 import { Route as InvitationAgenceRouteImport } from './routes/invitation-agence'
@@ -28,9 +29,11 @@ import { Route as AccountMessagesRouteImport } from './routes/_account/messages'
 import { Route as AccountParametresRouteImport } from './routes/_account/parametres'
 import { Route as AccountProfilRouteImport } from './routes/_account/profil'
 import { Route as AccountReservationsRouteImport } from './routes/_account/reservations'
+import { Route as ArticlesSlugRouteImport } from './routes/articles_.$slug'
 import { Route as AdminAdminIndexRouteImport } from './routes/_admin/admin/index'
 import { Route as AdminAdminAgencesRouteImport } from './routes/_admin/admin/agences'
 import { Route as AdminAdminAnnoncesRouteImport } from './routes/_admin/admin/annonces'
+import { Route as AdminAdminArticlesRouteImport } from './routes/_admin/admin/articles'
 import { Route as AdminAdminAuditRouteImport } from './routes/_admin/admin/audit'
 import { Route as AdminAdminClientsCrmRouteImport } from './routes/_admin/admin/clients-crm'
 import { Route as AdminAdminEquipeRouteImport } from './routes/_admin/admin/equipe'
@@ -118,6 +121,11 @@ const ApercuAnnonceRoute = ApercuAnnonceRouteImport.update({
   path: '/apercu-annonce',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArticlesRoute = ArticlesRouteImport.update({
+  id: '/articles',
+  path: '/articles',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
@@ -173,6 +181,11 @@ const AccountReservationsRoute = AccountReservationsRouteImport.update({
   path: '/reservations',
   getParentRoute: () => AccountRoute,
 } as any)
+const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
+  id: '/articles_/$slug',
+  path: '/articles/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAdminIndexRoute = AdminAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -186,6 +199,11 @@ const AdminAdminAgencesRoute = AdminAdminAgencesRouteImport.update({
 const AdminAdminAnnoncesRoute = AdminAdminAnnoncesRouteImport.update({
   id: '/admin/annonces',
   path: '/admin/annonces',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminArticlesRoute = AdminAdminArticlesRouteImport.update({
+  id: '/admin/articles',
+  path: '/admin/articles',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAdminAuditRoute = AdminAdminAuditRouteImport.update({
@@ -448,6 +466,7 @@ export interface FileRoutesByFullPath {
   '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
+  '/articles': typeof ArticlesRoute
   '/contact': typeof ContactRoute
   '/deposer-une-annonce': typeof DeposerUneAnnonceRoute
   '/invitation-agence': typeof InvitationAgenceRoute
@@ -459,8 +478,10 @@ export interface FileRoutesByFullPath {
   '/parametres': typeof AccountParametresRoute
   '/profil': typeof AccountProfilRoute
   '/reservations': typeof AccountReservationsRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/admin/agences': typeof AdminAdminAgencesRoute
   '/admin/annonces': typeof AdminAdminAnnoncesRoute
+  '/admin/articles': typeof AdminAdminArticlesRoute
   '/admin/audit': typeof AdminAdminAuditRoute
   '/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/admin/equipe': typeof AdminAdminEquipeRoute
@@ -518,6 +539,7 @@ export interface FileRoutesByTo {
   '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
+  '/articles': typeof ArticlesRoute
   '/contact': typeof ContactRoute
   '/deposer-une-annonce': typeof DeposerUneAnnonceRoute
   '/invitation-agence': typeof InvitationAgenceRoute
@@ -529,8 +551,10 @@ export interface FileRoutesByTo {
   '/parametres': typeof AccountParametresRoute
   '/profil': typeof AccountProfilRoute
   '/reservations': typeof AccountReservationsRoute
+  '/articles/$slug': typeof ArticlesSlugRoute
   '/admin/agences': typeof AdminAdminAgencesRoute
   '/admin/annonces': typeof AdminAdminAnnoncesRoute
+  '/admin/articles': typeof AdminAdminArticlesRoute
   '/admin/audit': typeof AdminAdminAuditRoute
   '/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/admin/equipe': typeof AdminAdminEquipeRoute
@@ -593,6 +617,7 @@ export interface FileRoutesById {
   '/a-propos': typeof AProposRoute
   '/agent': typeof AgentRoute
   '/apercu-annonce': typeof ApercuAnnonceRoute
+  '/articles': typeof ArticlesRoute
   '/contact': typeof ContactRoute
   '/deposer-une-annonce': typeof DeposerUneAnnonceRoute
   '/invitation-agence': typeof InvitationAgenceRoute
@@ -604,8 +629,10 @@ export interface FileRoutesById {
   '/_account/parametres': typeof AccountParametresRoute
   '/_account/profil': typeof AccountProfilRoute
   '/_account/reservations': typeof AccountReservationsRoute
+  '/articles_/$slug': typeof ArticlesSlugRoute
   '/_admin/admin/agences': typeof AdminAdminAgencesRoute
   '/_admin/admin/annonces': typeof AdminAdminAnnoncesRoute
+  '/_admin/admin/articles': typeof AdminAdminArticlesRoute
   '/_admin/admin/audit': typeof AdminAdminAuditRoute
   '/_admin/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/_admin/admin/equipe': typeof AdminAdminEquipeRoute
@@ -665,6 +692,7 @@ export interface FileRouteTypes {
     | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
+    | '/articles'
     | '/contact'
     | '/deposer-une-annonce'
     | '/invitation-agence'
@@ -676,8 +704,10 @@ export interface FileRouteTypes {
     | '/parametres'
     | '/profil'
     | '/reservations'
+    | '/articles/$slug'
     | '/admin/agences'
     | '/admin/annonces'
+    | '/admin/articles'
     | '/admin/audit'
     | '/admin/clients-crm'
     | '/admin/equipe'
@@ -735,6 +765,7 @@ export interface FileRouteTypes {
     | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
+    | '/articles'
     | '/contact'
     | '/deposer-une-annonce'
     | '/invitation-agence'
@@ -746,8 +777,10 @@ export interface FileRouteTypes {
     | '/parametres'
     | '/profil'
     | '/reservations'
+    | '/articles/$slug'
     | '/admin/agences'
     | '/admin/annonces'
+    | '/admin/articles'
     | '/admin/audit'
     | '/admin/clients-crm'
     | '/admin/equipe'
@@ -809,6 +842,7 @@ export interface FileRouteTypes {
     | '/a-propos'
     | '/agent'
     | '/apercu-annonce'
+    | '/articles'
     | '/contact'
     | '/deposer-une-annonce'
     | '/invitation-agence'
@@ -820,8 +854,10 @@ export interface FileRouteTypes {
     | '/_account/parametres'
     | '/_account/profil'
     | '/_account/reservations'
+    | '/articles_/$slug'
     | '/_admin/admin/agences'
     | '/_admin/admin/annonces'
+    | '/_admin/admin/articles'
     | '/_admin/admin/audit'
     | '/_admin/admin/clients-crm'
     | '/_admin/admin/equipe'
@@ -884,11 +920,13 @@ export interface RootRouteChildren {
   AProposRoute: typeof AProposRoute
   AgentRoute: typeof AgentRoute
   ApercuAnnonceRoute: typeof ApercuAnnonceRoute
+  ArticlesRoute: typeof ArticlesRoute
   ContactRoute: typeof ContactRoute
   DeposerUneAnnonceRoute: typeof DeposerUneAnnonceRoute
   InvitationAgenceRoute: typeof InvitationAgenceRoute
   InvitationStaffRoute: typeof InvitationStaffRoute
   ProprietesRoute: typeof ProprietesRoute
+  ArticlesSlugRoute: typeof ArticlesSlugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -947,6 +985,13 @@ declare module '@tanstack/react-router' {
       path: '/apercu-annonce'
       fullPath: '/apercu-annonce'
       preLoaderRoute: typeof ApercuAnnonceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/articles': {
+      id: '/articles'
+      path: '/articles'
+      fullPath: '/articles'
+      preLoaderRoute: typeof ArticlesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -1026,6 +1071,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountReservationsRouteImport
       parentRoute: typeof AccountRoute
     }
+    '/articles_/$slug': {
+      id: '/articles_/$slug'
+      path: '/articles/$slug'
+      fullPath: '/articles/$slug'
+      preLoaderRoute: typeof ArticlesSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_admin/admin/': {
       id: '/_admin/admin/'
       path: '/admin'
@@ -1045,6 +1097,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/annonces'
       fullPath: '/admin/annonces'
       preLoaderRoute: typeof AdminAdminAnnoncesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/articles': {
+      id: '/_admin/admin/articles'
+      path: '/admin/articles'
+      fullPath: '/admin/articles'
+      preLoaderRoute: typeof AdminAdminArticlesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/admin/audit': {
@@ -1424,6 +1483,7 @@ const AccountRouteWithChildren =
 interface AdminRouteChildren {
   AdminAdminAgencesRoute: typeof AdminAdminAgencesRoute
   AdminAdminAnnoncesRoute: typeof AdminAdminAnnoncesRoute
+  AdminAdminArticlesRoute: typeof AdminAdminArticlesRoute
   AdminAdminAuditRoute: typeof AdminAdminAuditRoute
   AdminAdminClientsCrmRoute: typeof AdminAdminClientsCrmRoute
   AdminAdminEquipeRoute: typeof AdminAdminEquipeRoute
@@ -1439,6 +1499,7 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminAgencesRoute: AdminAdminAgencesRoute,
   AdminAdminAnnoncesRoute: AdminAdminAnnoncesRoute,
+  AdminAdminArticlesRoute: AdminAdminArticlesRoute,
   AdminAdminAuditRoute: AdminAdminAuditRoute,
   AdminAdminClientsCrmRoute: AdminAdminClientsCrmRoute,
   AdminAdminEquipeRoute: AdminAdminEquipeRoute,
@@ -1561,11 +1622,13 @@ const rootRouteChildren: RootRouteChildren = {
   AProposRoute: AProposRoute,
   AgentRoute: AgentRoute,
   ApercuAnnonceRoute: ApercuAnnonceRoute,
+  ArticlesRoute: ArticlesRoute,
   ContactRoute: ContactRoute,
   DeposerUneAnnonceRoute: DeposerUneAnnonceRoute,
   InvitationAgenceRoute: InvitationAgenceRoute,
   InvitationStaffRoute: InvitationStaffRoute,
   ProprietesRoute: ProprietesRoute,
+  ArticlesSlugRoute: ArticlesSlugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

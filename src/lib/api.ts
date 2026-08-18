@@ -2346,6 +2346,17 @@ export function getAdminContent() {
   return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/content`);
 }
 
+export type ArticleStatus = "DRAFT" | "PUBLISHED";
+export type AdminArticle = { id: string; slug: string; title: string; excerpt?: string | null; body: string; coverImageUrl?: string | null; category?: string | null; status: ArticleStatus; publishedAt?: string | null; createdAt: string; updatedAt: string; author?: { firstName?: string; lastName?: string; email?: string | null } };
+export type ArticlePayload = { title: string; excerpt?: string; body: string; coverImageUrl?: string; category?: string };
+export type PublicArticle = { id: string; slug: string; title: string; excerpt?: string | null; body: string; coverImageUrl?: string | null; category?: string | null; publishedAt?: string | null; createdAt: string; updatedAt: string; author?: { firstName?: string; lastName?: string } | null };
+export async function getArticles(category?: string) { const url = new URL(`${apiUrl}/content/articles`); if (category) url.searchParams.set("category", category); const response = await apiFetch(url.toString()); return parseApiResponse<PublicArticle[]>(response); }
+export async function getArticle(slug: string) { const response = await apiFetch(`${apiUrl}/content/articles/${encodeURIComponent(slug)}`); return parseApiResponse<PublicArticle>(response); }
+export function getAdminArticles(status?: ArticleStatus) { const url = new URL(`${apiUrl}/content/admin/articles`); if (status) url.searchParams.set("status", status); return authFetch<AdminArticle[]>(url.toString()); }
+export function createArticle(payload: ArticlePayload, publish = false) { return authFetch<AdminArticle>(`${apiUrl}/content/admin/articles?publish=${publish}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); }
+export function updateArticle(id: string, payload: Partial<ArticlePayload>, publish?: boolean) { const suffix = publish === undefined ? "" : `?publish=${publish}`; return authFetch<AdminArticle>(`${apiUrl}/content/admin/articles/${id}${suffix}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); }
+export function deleteArticle(id: string) { return authFetch<AdminArticle>(`${apiUrl}/content/admin/articles/${id}`, { method: "DELETE" }); }
+
 export function getAdminTasks() {
   return authFetch<Array<Record<string, unknown>>>(`${apiUrl}/admin/tasks`);
 }
