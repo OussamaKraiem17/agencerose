@@ -1,4 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+
+if (!document.elementFromPoint) {
+  document.elementFromPoint = () => null;
+}
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { server } from "./support/msw/server";

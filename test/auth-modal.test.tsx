@@ -3,15 +3,33 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthModal } from "@/components/auth/auth-modal";
 import { useApp } from "@/context/app-context";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/api";
+import {
+  ApiError,
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  resendEmailVerification,
+  verifyEmail,
+} from "@/lib/api";
 import { toast } from "sonner";
 import { renderWithRouter } from "./support/render";
 
 vi.mock("@/context/app-context", () => ({ useApp: vi.fn() }));
 vi.mock("@/lib/api", () => ({
+  ApiError: class ApiError extends Error {
+    status: number;
+    payload: unknown;
+    constructor(message: string, status: number, payload?: unknown) {
+      super(message);
+      this.status = status;
+      this.payload = payload;
+    }
+  },
   getCurrentUser: vi.fn(),
   loginUser: vi.fn(),
   registerUser: vi.fn(),
+  resendEmailVerification: vi.fn(),
+  verifyEmail: vi.fn(),
 }));
 vi.mock("sonner", () => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -21,6 +39,7 @@ const mockedUseApp = vi.mocked(useApp);
 const mockedLogin = vi.mocked(loginUser);
 const mockedRegister = vi.mocked(registerUser);
 const mockedGetCurrentUser = vi.mocked(getCurrentUser);
+const mockedVerifyEmail = vi.mocked(verifyEmail);
 
 describe("authentication forms", () => {
   beforeEach(() => {
@@ -62,7 +81,23 @@ describe("authentication forms", () => {
     expect(mockedUseApp.mock.results[0]?.value.signIn).not.toHaveBeenCalled();
   });
 
-  it("registers, logs in and creates the visible user session", async () => {
+  it("opens verification when a pending user logs in with the correct password", async () => {
+    const user = userEvent.setup();
+    mockedLogin.mockRejectedValue(
+      new ApiError("Please verify your email", 401, { code: "EMAIL_NOT_VERIFIED" }),
+    );
+    renderWithRouter(<AuthModal />);
+
+    await user.type(await screen.findByLabelText("Adresse email"), "USER@example.com");
+    await user.type(screen.getByLabelText("Mot de passe"), "Password1");
+    await user.click(screen.getByRole("button", { name: "Se connecter" }));
+
+    expect(await screen.findByLabelText("Code de vérification")).toBeInTheDocument();
+    expect(screen.getByText(/user@example.com/i)).toBeInTheDocument();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("registers, verifies the email, then creates the visible user session", async () => {
     const signIn = vi.fn();
     mockedUseApp.mockReturnValue({
       authOpen: true,
@@ -72,6 +107,10 @@ describe("authentication forms", () => {
       signIn,
     } as never);
     mockedRegister.mockResolvedValue({ id: "user-1" } as never);
+    mockedVerifyEmail.mockResolvedValue({
+      verified: true,
+      emailVerifiedAt: new Date().toISOString(),
+    });
     mockedLogin.mockResolvedValue({ accessToken: "access-token" });
     mockedGetCurrentUser.mockResolvedValue({
       id: "user-1",
@@ -99,6 +138,17 @@ describe("authentication forms", () => {
         lastName: "Mbala",
         email: "sarah@example.com",
         password: "Password1",
+      }),
+    );
+    expect(mockedLogin).not.toHaveBeenCalled();
+
+    await user.type(await screen.findByLabelText("Code de vérification"), "123456");
+    await user.click(screen.getByRole("button", { name: "Vérifier mon email" }));
+
+    await vi.waitFor(() =>
+      expect(mockedVerifyEmail).toHaveBeenCalledWith({
+        email: "sarah@example.com",
+        code: "123456",
       }),
     );
     expect(mockedLogin).toHaveBeenCalledWith({

@@ -9,8 +9,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { useApp, type AuthMode } from "@/context/app-context";
-import { getCurrentUser, loginUser, registerUser } from "@/lib/api";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+  resendEmailVerification,
+  verifyEmail,
+  ApiError,
+} from "@/lib/api";
 import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -40,6 +48,10 @@ const registerSchema = z
 
 const forgotSchema = z.object({
   email: z.string().trim().min(1, "L'email est requis").email("Adresse email invalide").max(255),
+});
+
+const verificationSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, "Saisissez le code à 6 chiffres"),
 });
 
 const COPY: Record<AuthMode, { title: string; subtitle: string }> = {
@@ -170,6 +182,10 @@ export function AuthModal() {
   const { authOpen, authMode, closeAuth, openAuth, signIn } = useApp();
   const navigate = useNavigate();
   const [pending, setPending] = useState(false);
+  const [verificationAccount, setVerificationAccount] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
 
   const login = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -183,6 +199,10 @@ export function AuthModal() {
     resolver: zodResolver(forgotSchema),
     defaultValues: { email: "" },
   });
+  const verification = useForm<z.infer<typeof verificationSchema>>({
+    resolver: zodResolver(verificationSchema),
+    defaultValues: { code: "" },
+  });
 
   const simulate = async () => {
     setPending(true);
@@ -190,7 +210,30 @@ export function AuthModal() {
     setPending(false);
   };
 
-  const copy = COPY[authMode];
+  const copy = verificationAccount
+    ? {
+        title: "Vérifiez votre email",
+        subtitle: `Nous avons envoyé un code à 6 chiffres à ${verificationAccount.email}.`,
+      }
+    : COPY[authMode];
+
+  const finishRegistration = async () => {
+    if (!verificationAccount) return;
+    await loginUser(verificationAccount);
+    const user = await getCurrentUser();
+    const fullName =
+      `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || verificationAccount.email;
+    signIn({
+      name: fullName,
+      email: user.email ?? verificationAccount.email,
+      isAgencyMember: Boolean(user.agentProfile?.agencyId),
+      isInternal: Boolean(user.isInternal),
+      internalRole: user.internalRole ?? null,
+      initials: initialsFrom(fullName),
+    });
+    toast.success(`Bienvenue ${user.firstName || fullName} !`);
+    closeAuth();
+  };
 
   return (
     <Dialog open={authOpen} onOpenChange={(o) => (o ? null : closeAuth())}>
@@ -207,7 +250,7 @@ export function AuthModal() {
         <div className="px-7 pb-8 pt-6">
           <AnimatePresence mode="wait">
             <motion.div
-              key={authMode}
+              key={`${authMode}-${verificationAccount ? "verification" : "form"}`}
               initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
@@ -242,6 +285,19 @@ export function AuthModal() {
                         await navigate({ to: "/agence", replace: true });
                       }
                     } catch (error: unknown) {
+                      if (
+                        error instanceof ApiError &&
+                        typeof error.payload === "object" &&
+                        error.payload !== null &&
+                        "code" in error.payload &&
+                        error.payload.code === "EMAIL_NOT_VERIFIED"
+                      ) {
+                        setVerificationAccount({
+                          email: values.email.trim().toLowerCase(),
+                          password: values.password,
+                        });
+                        return;
+                      }
                       toast.error(errorMessage(error, "Impossible de se connecter"));
                     } finally {
                       setPending(false);
@@ -311,7 +367,80 @@ export function AuthModal() {
                 </form>
               ) : null}
 
-              {authMode === "register" ? (
+              {(authMode === "register" || authMode === "login") && verificationAccount ? (
+                <form
+                  className="space-y-5"
+                  onSubmit={verification.handleSubmit(async ({ code }) => {
+                    setPending(true);
+                    try {
+                      await verifyEmail({ email: verificationAccount.email, code });
+                      await finishRegistration();
+                    } catch (error: unknown) {
+                      toast.error(errorMessage(error, "Code de vérification invalide"));
+                    } finally {
+                      setPending(false);
+                    }
+                  })}
+                >
+                  <div className="rounded-2xl border border-border bg-muted/40 p-4 text-center">
+                    <Mail className="mx-auto mb-2 size-6 text-primary" />
+                    <p className="text-sm font-semibold">Consultez votre boîte de réception</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Le code expire dans 10 minutes. Pensez à vérifier vos courriers indésirables.
+                    </p>
+                  </div>
+                  <div>
+                    <Label className="mb-2 block text-center text-xs font-semibold">
+                      Code de vérification
+                    </Label>
+                    <InputOTP
+                      maxLength={6}
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={verification.watch("code")}
+                      onChange={(code) =>
+                        verification.setValue("code", code, { shouldValidate: true })
+                      }
+                      containerClassName="justify-center"
+                      aria-label="Code de vérification"
+                    >
+                      <InputOTPGroup>
+                        {[0, 1, 2, 3, 4, 5].map((index) => (
+                          <InputOTPSlot key={index} index={index} className="h-12 w-11 text-lg" />
+                        ))}
+                      </InputOTPGroup>
+                    </InputOTP>
+                    <FieldError message={verification.formState.errors.code?.message} />
+                  </div>
+                  <Button type="submit" size="lg" className="w-full" disabled={pending}>
+                    {pending ? <Loader2 className="animate-spin" /> : null}
+                    Vérifier mon email
+                  </Button>
+                  <div className="text-center text-xs">
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={async () => {
+                        setPending(true);
+                        try {
+                          await resendEmailVerification(verificationAccount.email);
+                          verification.reset();
+                          toast.success("Un nouveau code vous a été envoyé");
+                        } catch (error: unknown) {
+                          toast.error(errorMessage(error, "Impossible de renvoyer le code"));
+                        } finally {
+                          setPending(false);
+                        }
+                      }}
+                      className="font-semibold text-primary hover:underline disabled:opacity-50"
+                    >
+                      Renvoyer le code
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              {authMode === "register" && !verificationAccount ? (
                 <form
                   className="space-y-4"
                   onSubmit={register.handleSubmit(async (values) => {
@@ -326,20 +455,11 @@ export function AuthModal() {
                         email: values.email,
                         password: values.password,
                       });
-                      await loginUser({ email: values.email, password: values.password });
-                      const user = await getCurrentUser();
-                      const fullName =
-                        `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || values.name;
-                      signIn({
-                        name: fullName,
-                        email: user.email ?? values.email,
-                        isAgencyMember: Boolean(user.agentProfile?.agencyId),
-                        isInternal: Boolean(user.isInternal),
-                        internalRole: user.internalRole ?? null,
-                        initials: initialsFrom(fullName),
+                      setVerificationAccount({
+                        email: values.email.trim().toLowerCase(),
+                        password: values.password,
                       });
-                      toast.success(`Bienvenue ${firstName} !`);
-                      closeAuth();
+                      toast.success("Code de vérification envoyé");
                     } catch (error: unknown) {
                       toast.error(errorMessage(error, "Impossible de créer votre compte"));
                     } finally {
