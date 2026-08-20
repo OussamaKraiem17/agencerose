@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboard, getCurrentUser } from "@/lib/api";
+import logoRed from "@/assets/brand/logo-red.png";
+import logoWhite from "@/assets/brand/logo-white.png";
 
 type Item = {
   to: string;
@@ -87,13 +89,9 @@ export function AdminSidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <div className="flex items-center gap-2.5 px-4 py-4">
-        <span className="grid size-9 place-items-center rounded-xl bg-primary font-display text-sm font-extrabold text-primary-foreground">
-          AR
-        </span>
+        <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] object-contain object-left dark:hidden" />
+        <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] object-contain object-left dark:block" />
         <span className="leading-tight">
-          <span className="block font-display text-sm font-extrabold tracking-tight">
-            Agence Rose
-          </span>
           <span className="block text-[11px] font-medium text-muted-foreground">
             Administration
           </span>

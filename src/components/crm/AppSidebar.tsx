@@ -1,6 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { navGroups } from "@/features/crm/nav";
+import logoWhite from "@/assets/brand/logo-white.png";
+import logoRed from "@/assets/brand/logo-red.png";
 
 export function AppSidebar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -8,13 +10,9 @@ export function AppSidebar() {
   return (
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
       <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-          <span className="font-display text-base font-extrabold">AR</span>
-        </div>
+        <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] object-contain object-left dark:hidden" />
+        <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] object-contain object-left dark:block" />
         <div className="leading-tight">
-          <div className="font-display text-[15px] font-bold tracking-tight text-sidebar-accent-foreground">
-            Agence Rose
-          </div>
           <div className="text-[11px] text-sidebar-foreground/60">CRM · Kinshasa</div>
         </div>
       </div>

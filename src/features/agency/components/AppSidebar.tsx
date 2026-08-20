@@ -14,6 +14,8 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { AgencyContext } from "@/lib/api";
+import logoRed from "@/assets/brand/logo-red.png";
+import logoWhite from "@/assets/brand/logo-white.png";
 
 type Item = {
   title: string;
@@ -55,12 +57,10 @@ export function AppSidebar({
     <Sidebar collapsible="icon" className="border-r">
       <SidebarHeader className="gap-3 border-b p-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-sm font-extrabold text-primary-foreground">
-            AR
-          </div>
+          <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] shrink-0 object-contain object-left dark:hidden" />
+          <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] shrink-0 object-contain object-left dark:block" />
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-bold leading-tight">Agence Rose</p>
               <p className="truncate text-xs text-muted-foreground">Espace Professionnel</p>
             </div>
           )}

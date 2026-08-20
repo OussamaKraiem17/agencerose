@@ -21,7 +21,7 @@ function ArticlePage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <Header />
+      <Header solid />
       <main className="section-shell pb-20 pt-32">
         {query.isLoading ? (
           <div className="grid place-items-center py-24 text-sm text-muted-foreground">Chargement de l'article...</div>

@@ -176,7 +176,7 @@ export function PropertyCard({
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-3">
-          <Logo />
+          <Logo compact />
           <Button
             size="sm"
             variant="soft"

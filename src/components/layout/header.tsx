@@ -49,7 +49,7 @@ const NOTIFICATIONS = [
   { id: 3, title: "Visite confirmée", body: "Samedi 14h — Limete Résidentiel", time: "hier" },
 ];
 
-export function Header() {
+export function Header({ solid = false }: { solid?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
@@ -62,7 +62,7 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const onDark = !scrolled;
+  const onDark = !solid && !scrolled;
   const isAdmin = user?.internalRole === "ADMIN" || user?.internalRole === "SUPER_ADMIN";
   const isInternalUser = Boolean(user?.isInternal);
 
@@ -89,14 +89,14 @@ export function Header() {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-        scrolled
+        scrolled || solid
           ? "border-b border-border bg-surface/90 backdrop-blur-xl shadow-[var(--shadow-soft)]"
           : "bg-transparent",
       )}
     >
       <div className="section-shell flex h-18 items-center gap-4 py-3">
         <a href="#top" className="shrink-0" aria-label="AgenceRose — accueil">
-          <Logo inverted={onDark} />
+          <Logo inverted={onDark} compact version="v2" />
         </a>
 
         <nav
@@ -312,7 +312,7 @@ export function Header() {
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <div className="flex h-full flex-col">
                 <div className="border-b border-border p-5">
-                  <Logo />
+                  <Logo compact version="v2" />
                 </div>
                 <nav className="flex-1 overflow-y-auto p-3">
                   {NAV.map((item) => (

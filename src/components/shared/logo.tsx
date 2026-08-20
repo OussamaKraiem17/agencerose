@@ -1,24 +1,53 @@
-import logoImage from "../../../logo.jpg";
-import { cn } from "@/lib/utils";
+import logoRed from "@/assets/brand/logo-red.png";
+import logoWhite from "@/assets/brand/logo-white.png";
+import logoRedV2 from "../../../LOGO_AGENCE_ROSE_ROUGE_v2.png";
+import logoWhiteV2 from "../../../LOGO_AGENCE_ROSE_BLANC_v2.png";
 
-export function Logo({ inverted = false }: { inverted?: boolean }) {
+export function Logo({
+  inverted = false,
+  compact = false,
+  version = "current",
+}: {
+  inverted?: boolean;
+  compact?: boolean;
+  version?: "current" | "v2";
+}) {
+  const useV2 = version === "v2";
+  const size = compact ? (useV2 ? "w-[152px]" : "w-[72px]") : "w-[96px]";
+  const width = compact ? (useV2 ? 152 : 72) : 96;
+  const height = compact ? (useV2 ? 152 : 52) : 69;
+  const redLogo = useV2 ? logoRedV2 : logoRed;
+  const whiteLogo = useV2 ? logoWhiteV2 : logoWhite;
+
   return (
     <span className="flex items-center gap-3">
-      <img
-        src={logoImage}
-        alt="Logo AgenceRose"
-        width={40}
-        height={40}
-        className="h-10 w-10 rounded-full object-cover"
-      />
-      <span
-        className={cn(
-          "font-display text-lg font-extrabold tracking-tight",
-          inverted ? "text-ink-foreground" : "text-foreground",
-        )}
-      >
-        Agence<span className="text-primary">Rose</span>
-      </span>
+      {inverted ? (
+        <img
+          src={whiteLogo}
+          alt="Logo AgenceRose"
+          width={width}
+          height={height}
+          className={`h-auto ${size} object-contain`}
+        />
+      ) : (
+        <>
+          <img
+            src={redLogo}
+            alt="Logo AgenceRose"
+            width={width}
+            height={height}
+            className={`h-auto ${size} object-contain dark:hidden`}
+          />
+          <img
+            src={whiteLogo}
+            alt=""
+            aria-hidden="true"
+            width={width}
+            height={height}
+            className={`hidden h-auto ${size} object-contain dark:block`}
+          />
+        </>
+      )}
     </span>
   );
 }

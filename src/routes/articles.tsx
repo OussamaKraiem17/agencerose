@@ -26,7 +26,7 @@ function ArticlesPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <Header />
+      <Header solid />
       <main className="section-shell pb-20 pt-32">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Le journal AgenceRose</p>
