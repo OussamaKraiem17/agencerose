@@ -37,6 +37,7 @@ import {
   submitPropertyForVerification,
   updateProperty,
   uploadPropertyPhotos,
+  uploadPropertyDocument,
   type PropertyDraftPayload,
 } from "@/lib/api";
 
@@ -256,6 +257,26 @@ function NouvelleAnnonceAgence() {
     }
   };
 
+  const uploadDocuments = async (files: File[]) => {
+    setIsSaving(true);
+    try {
+      const id = propertyId ?? (await persistDraft());
+      const uploaded = await Promise.all(files.map((file) => uploadPropertyDocument(id, file)));
+      const urls = uploaded.map((item) => item.url);
+      urls.forEach((url) => syncedDocuments.current.add(url));
+      setDraft((previous) => ({
+        ...previous,
+        documentUrls: [...new Set([...previous.documentUrls, ...urls])],
+      }));
+      toast.success(`${urls.length} document(s) ajoute(s)`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les documents");
+      throw error;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const busy = isSaving || isPublishing;
   return (
     <div className="mx-auto w-full max-w-7xl pb-24">
@@ -336,6 +357,7 @@ function NouvelleAnnonceAgence() {
               onChange={mergeDraft}
               onUploadPhotos={uploadPhotos}
               onRemovePhoto={removePhoto}
+              onUploadDocuments={uploadDocuments}
             />
           </FormSection>
         </form>

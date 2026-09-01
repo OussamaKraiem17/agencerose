@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Building2, Mail, Pencil, Phone } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/features/agency/components/ui";
-import { getAgencyContext, getMyAgency, updateMyAgency } from "@/lib/api";
+import { deleteAgencyLogo, getAgencyContext, getMyAgency, updateMyAgency, uploadAgencyLogo } from "@/lib/api";
 
 export const Route = createFileRoute("/_agency/agence/profil")({ component: ProfilPage });
 
@@ -34,6 +34,25 @@ function ProfilPage() {
   const [form, setForm] = useState<ProfileForm>(EMPTY_FORM);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const logoInput = useRef<HTMLInputElement>(null);
+  const logoMutation = useMutation({
+    mutationFn: (file: File) => uploadAgencyLogo(file),
+    onSuccess: () => {
+      toast.success("Logo mis a jour");
+      void queryClient.invalidateQueries({ queryKey: ["agency", "profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["agency", "context"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const removeLogoMutation = useMutation({
+    mutationFn: deleteAgencyLogo,
+    onSuccess: () => {
+      toast.success("Logo supprime");
+      void queryClient.invalidateQueries({ queryKey: ["agency", "profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["agency", "context"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
 
   const fillForm = () => {
     if (!agency.data) return;
@@ -125,6 +144,28 @@ function ProfilPage() {
           ) : undefined
         }
       >
+        <div className="mb-5 flex flex-wrap items-center gap-4 border-b pb-5">
+          <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg border bg-muted">
+            {agency.data.logoUrl ? <img src={agency.data.logoUrl} alt="" className="h-full w-full object-contain" /> : <Building2 className="size-6 text-muted-foreground" />}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              ref={logoInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) logoMutation.mutate(file);
+                event.target.value = "";
+              }}
+            />
+            <Button type="button" size="sm" variant="outline" onClick={() => logoInput.current?.click()} disabled={logoMutation.isPending}>
+              {logoMutation.isPending ? "Envoi..." : "Changer le logo"}
+            </Button>
+            {agency.data.logoUrl ? <Button type="button" size="sm" variant="ghost" onClick={() => removeLogoMutation.mutate()} disabled={removeLogoMutation.isPending}>Supprimer</Button> : null}
+          </div>
+        </div>
         {editing ? (
           <div className="space-y-5">
             <div className="grid gap-1.5">

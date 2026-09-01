@@ -541,6 +541,7 @@ export type CurrentUser = {
   agentProfile?: {
     id: string;
     agencyId?: string | null;
+    photoUrl?: string | null;
     verificationStatus: string;
     agency?: { id: string; name: string; partnershipStatus: string } | null;
   } | null;
@@ -664,8 +665,32 @@ export function updateAgencyLogo(logoUrl: string) {
   });
 }
 
+export async function uploadAgencyLogo(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me/logo/upload`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
 export function deleteAgencyLogo() {
   return authFetch<AgencyContext["agency"]>(`${apiUrl}/agencies/me/logo`, { method: "DELETE" });
+}
+
+export async function uploadAgentPhoto(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return authFetch<{ id: string; photoUrl: string }>(`${apiUrl}/users/me/photo`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export function deleteAgentPhoto() {
+  return authFetch<{ id: string; photoUrl: string | null }>(`${apiUrl}/users/me/photo`, {
+    method: "DELETE",
+  });
 }
 
 export type AgencyDashboard = {
@@ -1848,7 +1873,14 @@ export type MyPropertyListing = {
   updatedAt: string;
   publishedAt?: string | null;
   media: Array<{ id: string; type: string; url: string; order: number }>;
-  documents: Array<{ id: string; type: string; url: string; isPrivate: boolean }>;
+  documents: Array<{
+    id: string;
+    type: string;
+    url: string;
+    storageKey?: string | null;
+    isPrivate: boolean;
+    uploadedAt?: string;
+  }>;
   statusHistory: Array<{
     id: string;
     fromStatus?: MyPropertyStatus | null;
@@ -1911,6 +1943,28 @@ export async function addPropertyDocument(propertyId: string, url: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type: "OTHER", url }),
   });
+}
+
+export async function uploadPropertyDocument(propertyId: string, file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return authFetch<{ id: string; url: string; storageKey?: string | null }>(
+    `${apiUrl}/properties/${propertyId}/documents/upload`,
+    { method: "POST", body: formData },
+  );
+}
+
+export function getPropertyDocumentDownloadUrl(propertyId: string, documentId: string) {
+  return authFetch<{ url: string }>(
+    `${apiUrl}/properties/${propertyId}/documents/${documentId}/download`,
+  );
+}
+
+export function removePropertyDocument(propertyId: string, documentId: string) {
+  return authFetch<{ success: boolean }>(
+    `${apiUrl}/properties/${propertyId}/documents/${documentId}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function getFavoritePropertyIds() {

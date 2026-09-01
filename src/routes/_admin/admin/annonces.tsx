@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, FileWarning, Filter, RefreshCw, X } from "lucide-react";
+import { Check, Download, FileText, FileWarning, Filter, LoaderCircle, RefreshCw, X } from "lucide-react";
 import { PageHeader, Panneau, Pastille, Tableau, Td, Th } from "@/components/admin/kit";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   assignAdminPropertyModeration,
+  getPropertyDocumentDownloadUrl,
   getInternalStaff,
   getAdminPropertySubmissions,
   moderateAdminProperty,
@@ -215,6 +216,7 @@ function ModerationPanel({
   const [mode, setMode] = useState<"none" | "correction" | "reject">("none");
   const [reason, setReason] = useState("");
   const [checked, setChecked] = useState<string[]>([]);
+  const [downloadingDocumentId, setDownloadingDocumentId] = useState<string | null>(null);
   const mutation = useMutation({
     mutationFn: (payload: {
       status: "PUBLISHED" | "CORRECTION_REQUESTED" | "REJECTED";
@@ -247,6 +249,24 @@ function ModerationPanel({
   const submitDecision = (status: "PUBLISHED" | "CORRECTION_REQUESTED" | "REJECTED") => {
     if (status !== "PUBLISHED" && !reason.trim()) return;
     mutation.mutate({ status, reason: reason.trim() || undefined });
+  };
+
+  const downloadDocument = async (documentId: string) => {
+    setDownloadingDocumentId(documentId);
+    try {
+      const { url } = await getPropertyDocumentDownloadUrl(property.id, documentId);
+      const link = document.createElement("a");
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Telechargement impossible");
+    } finally {
+      setDownloadingDocumentId(null);
+    }
   };
 
   return (
@@ -302,6 +322,50 @@ function ModerationPanel({
             <p className="whitespace-pre-wrap text-sm">
               {property.description || "Aucune description"}
             </p>
+          </section>
+          <section>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h3 className="text-xs font-bold uppercase text-muted-foreground">Documents</h3>
+              <span className="text-xs text-muted-foreground">{property.documents.length}</span>
+            </div>
+            {property.documents.length ? (
+              <div className="divide-y rounded-md border">
+                {property.documents.map((item, index) => (
+                  <div key={item.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <FileText className="size-5 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold" title={documentName(item, index)}>
+                        {documentName(item, index)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {documentTypeLabels[item.type] ?? item.type}
+                        {item.uploadedAt
+                          ? ` · ${new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium" }).format(new Date(item.uploadedAt))}`
+                          : ""}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={downloadingDocumentId === item.id}
+                      onClick={() => void downloadDocument(item.id)}
+                    >
+                      {downloadingDocumentId === item.id ? (
+                        <LoaderCircle className="size-4 animate-spin" />
+                      ) : (
+                        <Download className="size-4" />
+                      )}
+                      Telecharger
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+                Aucun document fourni
+              </div>
+            )}
           </section>
           <section>
             <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Checklist</h3>
@@ -403,6 +467,29 @@ function getCompleteness(property: AdminPropertySubmission) {
   ];
   return Math.round((values.filter(Boolean).length / values.length) * 100);
 }
+
+const documentTypeLabels: Record<string, string> = {
+  TITLE: "Titre de propriete",
+  CONTRACT: "Contrat",
+  PROXY: "Procuration",
+  OTHER: "Document",
+};
+
+function documentName(document: AdminPropertySubmission["documents"][number], index: number) {
+  if (document.storageKey) {
+    const storedName = document.storageKey.split("/").pop();
+    if (storedName) return storedName.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/i, "");
+  }
+  try {
+    const pathname = new URL(document.url, window.location.origin).pathname;
+    const urlName = decodeURIComponent(pathname.split("/").pop() ?? "");
+    if (urlName && urlName !== "download") return urlName;
+  } catch {
+    // Fall back to a stable label for malformed legacy URLs.
+  }
+  return `Document ${index + 1}`;
+}
+
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div>

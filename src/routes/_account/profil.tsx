@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { getCurrentUser, updateCurrentUser } from "@/lib/api";
+import { deleteAgentPhoto, getCurrentUser, updateCurrentUser, uploadAgentPhoto } from "@/lib/api";
 
 export const Route = createFileRoute("/_account/profil")({
   head: () => ({ meta: [{ title: "Mon profil | AgenceRose" }] }),
@@ -33,6 +33,23 @@ function ProfilPage() {
     currency: "USD" as "USD" | "CDF",
     marketing: false,
     whatsapp: false,
+  });
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoMutation = useMutation({
+    mutationFn: (file: File) => uploadAgentPhoto(file),
+    onSuccess: () => {
+      toast.success("Photo de profil mise a jour");
+      void queryClient.invalidateQueries({ queryKey: ["account", "me"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  const removePhotoMutation = useMutation({
+    mutationFn: deleteAgentPhoto,
+    onSuccess: () => {
+      toast.success("Photo de profil supprimee");
+      void queryClient.invalidateQueries({ queryKey: ["account", "me"] });
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   useEffect(() => {
@@ -88,9 +105,38 @@ function ProfilPage() {
     <main className="mx-auto max-w-3xl px-4 py-10 lg:px-8">
       <section className="rounded-2xl bg-card p-6 shadow-[var(--shadow-soft)]">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-            {`${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase()}
-          </span>
+          <div className="flex shrink-0 flex-col items-center gap-2">
+            <span className="grid h-16 w-16 overflow-hidden place-items-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
+              {user.agentProfile?.photoUrl ? (
+                <img src={user.agentProfile.photoUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase()
+              )}
+            </span>
+            {user.agentProfile ? (
+              <>
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) photoMutation.mutate(file);
+                    event.target.value = "";
+                  }}
+                />
+                <Button type="button" variant="outline" size="sm" onClick={() => photoInput.current?.click()} disabled={photoMutation.isPending}>
+                  {photoMutation.isPending ? "Envoi..." : "Changer"}
+                </Button>
+                {user.agentProfile.photoUrl ? (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => removePhotoMutation.mutate()} disabled={removePhotoMutation.isPending}>
+                    Supprimer
+                  </Button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
           <div className="flex-1">
             <h1 className="text-2xl font-extrabold">
               {user.firstName} {user.lastName}

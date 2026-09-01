@@ -22,6 +22,7 @@ import {
   removePropertyMediaByUrl,
   submitPropertyForVerification,
   uploadPropertyPhotos,
+  uploadPropertyDocument,
   updateProperty,
   type PropertyDraftPayload,
 } from "@/lib/api";
@@ -351,6 +352,24 @@ function DeposerUneAnnonce() {
     }
   };
 
+  const uploadDocuments = async (files: File[]) => {
+    const id = propertyId ?? (await saveDraft(false));
+    if (!id) return;
+    try {
+      const uploaded = await Promise.all(files.map((file) => uploadPropertyDocument(id, file)));
+      const urls = uploaded.map((item) => item.url);
+      urls.forEach((url) => syncedDocuments.current.add(url));
+      setDraft((previous) => ({
+        ...previous,
+        documentUrls: [...new Set([...previous.documentUrls, ...urls])],
+      }));
+      toast.success(`${urls.length} document(s) ajoute(s)`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les documents");
+      throw error;
+    }
+  };
+
   const renderStep = () => {
     switch (step.id) {
       case "type":
@@ -375,6 +394,7 @@ function DeposerUneAnnonce() {
             onChange={mergeDraft}
             onUploadPhotos={uploadPhotos}
             onRemovePhoto={removePhoto}
+            onUploadDocuments={uploadDocuments}
           />
         );
       case "description":
