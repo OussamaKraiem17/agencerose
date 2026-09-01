@@ -150,10 +150,20 @@ function PreferredLocationMap({
             source: "preferred-radius",
             paint: { "line-color": "#e30613", "line-width": 2 },
           });
-          map.resize();
+          // Radix animates the dialog from a hidden/zero-sized state. Mapbox
+          // needs a resize after that transition or its canvas can stay blank.
+          requestAnimationFrame(() => map?.resize());
+          window.setTimeout(() => map?.resize(), 180);
         });
-        map.on("error", () => setError("Impossible de charger la carte Mapbox."));
-        resizeObserver = new ResizeObserver(() => map.resize());
+        map.on("error", (event) => {
+          const message = event.error?.message?.toLowerCase() ?? "";
+          setError(
+            message.includes("access token") || message.includes("unauthorized")
+              ? "Token Mapbox invalide ou non autorisé pour ce domaine."
+              : "Impossible de charger la carte Mapbox.",
+          );
+        });
+        resizeObserver = new ResizeObserver(() => map?.resize());
         resizeObserver.observe(node.current);
         mapRef.current = map;
         markerRef.current = marker;
@@ -193,8 +203,8 @@ function PreferredLocationMap({
   }, [value.latitude, value.longitude, value.radiusKm]);
 
   return (
-    <div className="relative h-[min(52vh,460px)] min-h-80 overflow-hidden rounded-md border bg-muted">
-      <div ref={node} className="absolute inset-0 cursor-crosshair" />
+    <div className="relative h-[min(52vh,460px)] min-h-80 w-full min-w-0 overflow-hidden rounded-md border bg-muted">
+      <div ref={node} className="absolute inset-0 h-full w-full cursor-crosshair" />
       {error ? (
         <div className="absolute inset-0 grid place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">
           {error}
