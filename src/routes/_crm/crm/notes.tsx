@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Card, Field, Page } from "@/components/crm/blocks";
+import { CrmChoiceSelect } from "@/components/crm/choice-select";
 import { StatusBadge, dateFr } from "@/components/crm/primitives";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { CRM_SALES_STAGES } from "@/data/crm-options";
 import {
   createInternalCrmNote,
   deleteInternalCrmNote,
@@ -262,10 +264,12 @@ function NoteForm({
             />
           </FormField>
           <FormField label="Statut mis à jour">
-            <Input
-              placeholder="Contacté, visite planifiée..."
+            <CrmChoiceSelect
               value={form.updatedStatus}
-              onChange={(event) => set("updatedStatus", event.target.value)}
+              onValueChange={(value) => set("updatedStatus", value)}
+              options={CRM_SALES_STAGES}
+              allowEmpty
+              emptyLabel="Aucun changement"
             />
           </FormField>
           <FormField label="Résumé" className="sm:col-span-2">

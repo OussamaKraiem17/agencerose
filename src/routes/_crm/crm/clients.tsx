@@ -4,13 +4,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Archive, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Btn, Card, Page, Table, Td, Th, Tr } from "@/components/crm/blocks";
+import { CrmChoiceSelect, type CrmChoiceOption } from "@/components/crm/choice-select";
+import { PreferredLocationPicker } from "@/components/crm/preferred-location-picker";
 import { StatusBadge, dateFr, usd } from "@/components/crm/primitives";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { CRM_CLIENT_TYPES, CRM_CONTACT_METHODS, CRM_LEAD_SOURCES, CRM_PREFERENCES, CRM_PRIORITIES, CRM_PROPERTY_TYPES, CRM_SALES_STAGES, CRM_TRANSACTION_TYPES, CRM_URGENCIES } from "@/data/crm-options";
 import { archiveInternalCrmClient, createInternalCrmClient, deleteInternalCrmClient, getInternalCrmClients, updateInternalCrmClient, type CreateInternalCrmClientPayload, type InternalCrmClient } from "@/lib/api";
 
 export const Route = createFileRoute("/_crm/crm/clients")({
@@ -22,7 +24,7 @@ type FormState = {
   fullName: string; email: string; phone: string; whatsapp: string; birthday: string;
   nationality: string; company: string; role: string; clientType: string; familySize: string;
   importantThings: string; requirementTransactionType: string; propertyTypeNeeded: string;
-  urgency: string; preferredLocation: string; budgetMin: string; budgetMax: string; currency: "USD" | "CDF";
+  urgency: string; preferredLocation: string; preferredLatitude: string; preferredLongitude: string; preferredRadiusKm: string; budgetMin: string; budgetMax: string; currency: "USD" | "CDF";
   bedroomsNeeded: string; bathroomsNeeded: string; furnishedPreference: string;
   generatorPreference: string; parkingPreference: string; leadSource: string; priority: string;
   salesStage: string; decisionMaker: string; nextFollowUpAt: string; preferredContact: string; notes: string;
@@ -31,7 +33,7 @@ type FormState = {
 const initialForm: FormState = {
   fullName: "", email: "", phone: "", whatsapp: "", birthday: "", nationality: "", company: "", role: "",
   clientType: "Particulier", familySize: "", importantThings: "", requirementTransactionType: "Location",
-  propertyTypeNeeded: "", urgency: "Flexible", preferredLocation: "", budgetMin: "", budgetMax: "", currency: "USD",
+  propertyTypeNeeded: "", urgency: "Flexible", preferredLocation: "", preferredLatitude: "", preferredLongitude: "", preferredRadiusKm: "", budgetMin: "", budgetMax: "", currency: "USD",
   bedroomsNeeded: "", bathroomsNeeded: "", furnishedPreference: "Indifférent", generatorPreference: "Indifférent",
   parkingPreference: "Indifférent", leadSource: "", priority: "Tiède", salesStage: "Nouveau", decisionMaker: "false",
   nextFollowUpAt: "", preferredContact: "Appel", notes: "",
@@ -42,7 +44,7 @@ function formFromClient(client: InternalCrmClient): FormState {
     fullName: client.fullName, email: client.email ?? "", phone: client.phone ?? "", whatsapp: client.whatsapp ?? "", birthday: client.birthday?.slice(0, 10) ?? "",
     nationality: client.nationality ?? "", company: client.company ?? "", role: client.role ?? "", clientType: client.clientType ?? "Particulier", familySize: client.familySize?.toString() ?? "",
     importantThings: client.importantThings ?? "", requirementTransactionType: client.requirementTransactionType ?? "Location", propertyTypeNeeded: client.propertyTypeNeeded ?? "",
-    urgency: client.urgency ?? "Flexible", preferredLocation: client.preferredLocation ?? "", budgetMin: client.budgetMin?.toString() ?? "", budgetMax: client.budgetMax?.toString() ?? "", currency: client.currency,
+    urgency: client.urgency ?? "Flexible", preferredLocation: client.preferredLocation ?? "", preferredLatitude: client.preferredLatitude?.toString() ?? "", preferredLongitude: client.preferredLongitude?.toString() ?? "", preferredRadiusKm: client.preferredRadiusKm?.toString() ?? "", budgetMin: client.budgetMin?.toString() ?? "", budgetMax: client.budgetMax?.toString() ?? "", currency: client.currency,
     bedroomsNeeded: client.bedroomsNeeded?.toString() ?? "", bathroomsNeeded: client.bathroomsNeeded?.toString() ?? "", furnishedPreference: client.furnishedPreference ?? "Indifférent",
     generatorPreference: client.generatorPreference ?? "Indifférent", parkingPreference: client.parkingPreference ?? "Indifférent", leadSource: client.leadSource ?? "", priority: client.priority ?? "Tiède",
     salesStage: client.salesStage ?? "Nouveau", decisionMaker: String(client.decisionMaker), nextFollowUpAt: client.nextFollowUpAt?.slice(0, 16) ?? "", preferredContact: client.preferredContact ?? "Appel", notes: client.notes ?? "",
@@ -93,7 +95,11 @@ function ClientForm({ open, onOpenChange, editingClient }: { open: boolean; onOp
       birthday: optional(form.birthday), nationality: optional(form.nationality), company: optional(form.company), role: optional(form.role),
       clientType: optional(form.clientType), familySize: numeric(form.familySize), importantThings: optional(form.importantThings),
       requirementTransactionType: optional(form.requirementTransactionType), propertyTypeNeeded: optional(form.propertyTypeNeeded),
-      urgency: optional(form.urgency), preferredLocation: optional(form.preferredLocation), budgetMin: numeric(form.budgetMin),
+      urgency: optional(form.urgency), preferredLocation: optional(form.preferredLocation),
+      preferredLatitude: form.preferredLatitude ? Number(form.preferredLatitude) : null,
+      preferredLongitude: form.preferredLongitude ? Number(form.preferredLongitude) : null,
+      preferredRadiusKm: form.preferredRadiusKm ? Number(form.preferredRadiusKm) : null,
+      budgetMin: numeric(form.budgetMin),
       budgetMax: numeric(form.budgetMax), currency: form.currency, bedroomsNeeded: numeric(form.bedroomsNeeded),
       bathroomsNeeded: numeric(form.bathroomsNeeded), furnishedPreference: optional(form.furnishedPreference),
       generatorPreference: optional(form.generatorPreference), parkingPreference: optional(form.parkingPreference),
@@ -104,8 +110,8 @@ function ClientForm({ open, onOpenChange, editingClient }: { open: boolean; onOp
     save.mutate(payload);
   }
 
-  const choices = (field: keyof FormState, values: string[]) => (
-    <Select value={form[field]} onValueChange={(value) => set(field, value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{values.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
+  const choices = (field: keyof FormState, values: readonly CrmChoiceOption[], allowEmpty = false) => (
+    <CrmChoiceSelect value={form[field]} onValueChange={(value) => set(field, value)} options={values} allowEmpty={allowEmpty} />
   );
 
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
@@ -118,33 +124,33 @@ function ClientForm({ open, onOpenChange, editingClient }: { open: boolean; onOp
         <FormField label="WhatsApp"><Input type="tel" value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} /></FormField>
         <FormField label="Anniversaire"><Input type="date" value={form.birthday} onChange={(e) => set("birthday", e.target.value)} /></FormField>
         <FormField label="Nationalité"><Input value={form.nationality} onChange={(e) => set("nationality", e.target.value)} /></FormField>
-        <FormField label="Type de client">{choices("clientType", ["Particulier", "Corporate", "Ambassade", "ONG", "Investisseur", "Famille", "Promoteur", "Autre"])}</FormField>
+        <FormField label="Type de client">{choices("clientType", CRM_CLIENT_TYPES)}</FormField>
         <FormField label="Société"><Input value={form.company} onChange={(e) => set("company", e.target.value)} /></FormField>
         <FormField label="Poste"><Input value={form.role} onChange={(e) => set("role", e.target.value)} /></FormField>
         <FormField label="Taille de la famille"><Input type="number" min="0" value={form.familySize} onChange={(e) => set("familySize", e.target.value)} /></FormField>
         <div className="sm:col-span-2"><FormField label="Informations importantes"><Textarea value={form.importantThings} onChange={(e) => set("importantThings", e.target.value)} /></FormField></div>
       </FormSection>
       <FormSection title="Recherche immobilière">
-        <FormField label="Transaction">{choices("requirementTransactionType", ["Location", "Achat", "Bail", "Courte durée", "Investissement"])}</FormField>
-        <FormField label="Type de bien"><Input placeholder="Appartement, villa..." value={form.propertyTypeNeeded} onChange={(e) => set("propertyTypeNeeded", e.target.value)} /></FormField>
-        <FormField label="Urgence">{choices("urgency", ["Immédiat", "Cette semaine", "Ce mois", "Flexible"])}</FormField>
-        <FormField label="Localisation préférée"><Input value={form.preferredLocation} onChange={(e) => set("preferredLocation", e.target.value)} /></FormField>
+        <FormField label="Transaction">{choices("requirementTransactionType", CRM_TRANSACTION_TYPES)}</FormField>
+        <FormField label="Type de bien">{choices("propertyTypeNeeded", CRM_PROPERTY_TYPES, true)}</FormField>
+        <FormField label="Urgence">{choices("urgency", CRM_URGENCIES)}</FormField>
+        <FormField label="Localisation préférée"><div className="flex gap-2"><Input value={form.preferredLocation} onChange={(e) => setForm((current) => ({ ...current, preferredLocation: e.target.value, preferredLatitude: "", preferredLongitude: "", preferredRadiusKm: "" }))} /><PreferredLocationPicker value={{ label: form.preferredLocation, latitude: form.preferredLatitude ? Number(form.preferredLatitude) : undefined, longitude: form.preferredLongitude ? Number(form.preferredLongitude) : undefined, radiusKm: form.preferredRadiusKm ? Number(form.preferredRadiusKm) : undefined }} onChange={(location) => setForm((current) => ({ ...current, preferredLocation: location.label, preferredLatitude: location.latitude?.toString() ?? "", preferredLongitude: location.longitude?.toString() ?? "", preferredRadiusKm: location.radiusKm?.toString() ?? "" }))} /></div>{form.preferredRadiusKm ? <p className="text-xs text-muted-foreground">Rayon sélectionné : {form.preferredRadiusKm} km</p> : null}</FormField>
         <FormField label="Budget minimum"><Input type="number" min="0" value={form.budgetMin} onChange={(e) => set("budgetMin", e.target.value)} /></FormField>
         <FormField label="Budget maximum"><Input type="number" min="0" value={form.budgetMax} onChange={(e) => set("budgetMax", e.target.value)} /></FormField>
         <FormField label="Devise">{choices("currency", ["USD", "CDF"])}</FormField>
         <FormField label="Chambres"><Input type="number" min="0" value={form.bedroomsNeeded} onChange={(e) => set("bedroomsNeeded", e.target.value)} /></FormField>
         <FormField label="Salles de bain"><Input type="number" min="0" value={form.bathroomsNeeded} onChange={(e) => set("bathroomsNeeded", e.target.value)} /></FormField>
-        <FormField label="Meublé">{choices("furnishedPreference", ["Oui", "Non", "Indifférent"])}</FormField>
-        <FormField label="Groupe électrogène">{choices("generatorPreference", ["Oui", "Non", "Indifférent"])}</FormField>
-        <FormField label="Parking">{choices("parkingPreference", ["Oui", "Non", "Indifférent"])}</FormField>
+        <FormField label="Meublé">{choices("furnishedPreference", CRM_PREFERENCES)}</FormField>
+        <FormField label="Groupe électrogène">{choices("generatorPreference", CRM_PREFERENCES)}</FormField>
+        <FormField label="Parking">{choices("parkingPreference", CRM_PREFERENCES)}</FormField>
       </FormSection>
       <FormSection title="Suivi commercial">
-        <FormField label="Source du lead"><Input placeholder="Site, recommandation..." value={form.leadSource} onChange={(e) => set("leadSource", e.target.value)} /></FormField>
-        <FormField label="Priorité">{choices("priority", ["Chaud", "Tiède", "Froid"])}</FormField>
-        <FormField label="Étape">{choices("salesStage", ["Nouveau", "Contacté", "Besoin d'options", "Options envoyées", "Visite planifiée", "Visite faite", "Négociation", "Accord envoyé", "Paiement en attente", "Conclu gagné", "Conclu perdu", "En pause"])}</FormField>
-        <FormField label="Décideur">{choices("decisionMaker", ["false", "true"])}</FormField>
+        <FormField label="Source du lead">{choices("leadSource", CRM_LEAD_SOURCES, true)}</FormField>
+        <FormField label="Priorité">{choices("priority", CRM_PRIORITIES)}</FormField>
+        <FormField label="Étape">{choices("salesStage", CRM_SALES_STAGES)}</FormField>
+        <FormField label="Décideur">{choices("decisionMaker", [{ value: "false", label: "Non" }, { value: "true", label: "Oui" }])}</FormField>
         <FormField label="Prochain suivi"><Input type="datetime-local" value={form.nextFollowUpAt} onChange={(e) => set("nextFollowUpAt", e.target.value)} /></FormField>
-        <FormField label="Contact préféré">{choices("preferredContact", ["Appel", "WhatsApp", "Email"])}</FormField>
+        <FormField label="Contact préféré">{choices("preferredContact", CRM_CONTACT_METHODS)}</FormField>
         <div className="sm:col-span-2 lg:col-span-3"><FormField label="Notes"><Textarea className="min-h-24" value={form.notes} onChange={(e) => set("notes", e.target.value)} /></FormField></div>
       </FormSection>
       <DialogFooter><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annuler</Button><Button type="submit" disabled={save.isPending}>{save.isPending && <LoaderCircle className="size-4 animate-spin" />} {editingClient ? "Enregistrer les modifications" : "Créer le client"}</Button></DialogFooter>
@@ -190,7 +196,7 @@ function ClientDetails({ client, onClose, onEdit, onArchive, onDelete, busy }: {
       {client.importantThings && <div className="rounded-lg border border-gold/40 bg-gold/10 px-4 py-3 text-sm"><span className="font-semibold">Informations importantes : </span>{client.importantThings}</div>}
       <DetailSection title="Recherche immobilière">
         <DetailItem label="Transaction" value={client.requirementTransactionType} /><DetailItem label="Type de bien" value={client.propertyTypeNeeded} /><DetailItem label="Budget" value={budget} />
-        <DetailItem label="Localisation" value={client.preferredLocation} /><DetailItem label="Chambres" value={client.bedroomsNeeded} /><DetailItem label="Salles de bain" value={client.bathroomsNeeded} />
+        <DetailItem label="Localisation" value={client.preferredLocation} /><DetailItem label="Rayon recherché" value={client.preferredRadiusKm ? `${client.preferredRadiusKm} km` : null} /><DetailItem label="Chambres" value={client.bedroomsNeeded} /><DetailItem label="Salles de bain" value={client.bathroomsNeeded} />
         <DetailItem label="Meublé" value={client.furnishedPreference} /><DetailItem label="Groupe électrogène" value={client.generatorPreference} /><DetailItem label="Parking" value={client.parkingPreference} />
       </DetailSection>
       <DetailSection title="Suivi commercial">

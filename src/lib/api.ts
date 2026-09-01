@@ -906,6 +906,9 @@ export type InternalCrmClient = {
   propertyTypeNeeded?: string | null;
   urgency?: string | null;
   preferredLocation?: string | null;
+  preferredLatitude?: number | null;
+  preferredLongitude?: number | null;
+  preferredRadiusKm?: number | null;
   budgetMin?: number | string | null;
   budgetMax?: number | string | null;
   currency: "USD" | "CDF";
