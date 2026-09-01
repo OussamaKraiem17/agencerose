@@ -106,6 +106,12 @@ export const PROPERTY_TYPES: PropertyType[] = [
 export const ENERGY_CLASSES = ["A", "B", "C", "D", "E", "F", "G"] as const;
 export type EnergyClass = (typeof ENERGY_CLASSES)[number];
 
+export interface ListingDocument {
+  id?: string;
+  name: string;
+  url: string;
+}
+
 export interface ListingDraft {
   transaction: "vente" | "location";
   propertyType: string;
@@ -133,7 +139,7 @@ export interface ListingDraft {
   availableImmediately?: boolean;
   hidePrice?: boolean;
   photoUrls: string[];
-  documentUrls: string[];
+  documents: ListingDocument[];
 }
 
 export const DEFAULT_LISTING_DRAFT: ListingDraft = {
@@ -144,8 +150,6 @@ export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   commune: "",
   neighborhood: "",
   avenue: "",
-  latitude: undefined,
-  longitude: undefined,
   amenities: [],
   energy: "D",
   ges: "D",
@@ -154,8 +158,41 @@ export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   highlights: "",
   features: {},
   photoUrls: [],
-  documentUrls: [],
+  documents: [],
 };
+
+export interface ListingValidationIssue {
+  stepId: StepId;
+  message: string;
+}
+
+export function getListingValidationIssues(draft: ListingDraft): ListingValidationIssue[] {
+  const description = [draft.description.trim(), draft.highlights.trim()]
+    .filter(Boolean)
+    .join("\n\n");
+  const issues: ListingValidationIssue[] = [];
+  if (!draft.city.trim()) issues.push({ stepId: "adresse", message: "Indiquez la ville." });
+  if (!draft.commune.trim()) issues.push({ stepId: "adresse", message: "Indiquez la commune." });
+  if (!draft.neighborhood.trim())
+    issues.push({ stepId: "adresse", message: "Indiquez le quartier." });
+  if (!draft.surfaceArea || draft.surfaceArea <= 0)
+    issues.push({ stepId: "caracteristiques", message: "Indiquez une surface valide." });
+  if (draft.photoUrls.length === 0)
+    issues.push({ stepId: "photos", message: "Ajoutez au moins une photo." });
+  if (draft.title.trim().length < 5)
+    issues.push({
+      stepId: "description",
+      message: "Le titre doit contenir au moins 5 caracteres.",
+    });
+  if (description.length < 20)
+    issues.push({
+      stepId: "description",
+      message: "La description doit contenir au moins 20 caracteres.",
+    });
+  if (!draft.price || draft.price <= 1)
+    issues.push({ stepId: "prix", message: "Indiquez un prix valide." });
+  return issues;
+}
 
 export const ENERGY_COLORS: Record<EnergyClass, string> = {
   A: "#2f9e44",

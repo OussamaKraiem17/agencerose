@@ -2,7 +2,16 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, Download, FileText, FileWarning, Filter, LoaderCircle, RefreshCw, X } from "lucide-react";
+import {
+  Check,
+  Download,
+  FileText,
+  FileWarning,
+  Filter,
+  LoaderCircle,
+  RefreshCw,
+  X,
+} from "lucide-react";
 import { PageHeader, Panneau, Pastille, Tableau, Td, Th } from "@/components/admin/kit";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -48,7 +57,11 @@ function AnnoncesPage() {
     queryFn: () => getAdminPropertySubmissions(),
     refetchInterval: 30_000,
   });
-  const staffQuery = useQuery({ queryKey: ["admin", "staff", "moderation-assignees"], queryFn: getInternalStaff, staleTime: 30_000 });
+  const staffQuery = useQuery({
+    queryKey: ["admin", "staff", "moderation-assignees"],
+    queryFn: getInternalStaff,
+    staleTime: 30_000,
+  });
   const list = useMemo(
     () => (query.data?.items ?? []).filter((item) => type === "Tous" || item.type === type),
     [query.data?.items, type],
@@ -171,18 +184,35 @@ function AnnoncesPage() {
                       onClick={(event) => event.stopPropagation()}
                       onChange={async (event) => {
                         try {
-                          await assignAdminPropertyModeration(property.id, event.target.value || null);
+                          await assignAdminPropertyModeration(
+                            property.id,
+                            event.target.value || null,
+                          );
                           await query.refetch();
-                          toast.success(event.target.value ? "Annonce affectée" : "Affectation retirée");
+                          toast.success(
+                            event.target.value ? "Annonce affectée" : "Affectation retirée",
+                          );
                         } catch (error) {
-                          toast.error(error instanceof Error ? error.message : "Affectation impossible");
+                          toast.error(
+                            error instanceof Error ? error.message : "Affectation impossible",
+                          );
                         }
                       }}
                     >
                       <option value="">Non affectée</option>
-                      {(staffQuery.data?.members ?? []).filter((member) => member.status === "ACTIVE" && ["MANAGER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(member.internalRole)).map((member) => (
-                        <option key={member.id} value={member.id}>{member.firstName} {member.lastName}</option>
-                      ))}
+                      {(staffQuery.data?.members ?? [])
+                        .filter(
+                          (member) =>
+                            member.status === "ACTIVE" &&
+                            ["MANAGER", "MODERATOR", "ADMIN", "SUPER_ADMIN"].includes(
+                              member.internalRole,
+                            ),
+                        )
+                        .map((member) => (
+                          <option key={member.id} value={member.id}>
+                            {member.firstName} {member.lastName}
+                          </option>
+                        ))}
                     </select>
                   </Td>
                   <Td className="text-right font-semibold text-primary">Examiner</Td>
@@ -334,7 +364,10 @@ function ModerationPanel({
                   <div key={item.id} className="flex items-center gap-3 px-3 py-2.5">
                     <FileText className="size-5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold" title={documentName(item, index)}>
+                      <p
+                        className="truncate text-sm font-semibold"
+                        title={documentName(item, index)}
+                      >
                         {documentName(item, index)}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -476,6 +509,7 @@ const documentTypeLabels: Record<string, string> = {
 };
 
 function documentName(document: AdminPropertySubmission["documents"][number], index: number) {
+  if (document.name?.trim()) return document.name.trim();
   if (document.storageKey) {
     const storedName = document.storageKey.split("/").pop();
     if (storedName) return storedName.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/i, "");

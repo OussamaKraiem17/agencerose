@@ -41,7 +41,7 @@ export interface Property {
   address: string;
   lat: number;
   lng: number;
-  energy: "A" | "B" | "C" | "D" | "E";
+  energy: "A" | "B" | "C" | "D" | "E" | "F" | "G";
   images: string[];
   amenities: string[];
   agencyId: string;
@@ -153,6 +153,7 @@ type RawProperty = {
   latitude?: number | string | null;
   longitude?: number | string | null;
   energy?: Property["energy"];
+  energyClass?: Property["energy"] | null;
   media?: Array<{ type?: string; url?: string }>;
   amenities?: string[];
   agencyId?: string;
@@ -261,7 +262,7 @@ export function normalizeProperty(raw: RawProperty): Property {
     address: normalizeAddress(raw),
     lat: raw.latitude != null ? Number(raw.latitude) : 0,
     lng: raw.longitude != null ? Number(raw.longitude) : 0,
-    energy: raw.energy ?? "D",
+    energy: raw.energyClass ?? raw.energy ?? "D",
     images: images.length > 0 ? images : [placeholderImage],
     amenities: Array.isArray(raw.amenities) ? raw.amenities : [],
     agencyId: raw.agencyId ?? "unknown",
@@ -1791,6 +1792,12 @@ export type PropertyDraftPayload = {
   transactionType: SearchPropertiesParams["transactionType"];
   price: number;
   pricePeriod?: string;
+  negotiable?: boolean;
+  virtualTour?: boolean;
+  availableImmediately?: boolean;
+  hidePrice?: boolean;
+  energyClass?: "A" | "B" | "C" | "D" | "E" | "F" | "G" | null;
+  gesClass?: "A" | "B" | "C" | "D" | "E" | "F" | "G" | null;
   currency?: "USD" | "CDF";
   surfaceArea?: number;
   landArea?: number;
@@ -1814,7 +1821,20 @@ export type PropertyDraftDetails = PropertyDraftPayload & {
   status?: MyPropertyStatus;
   amenities?: string[];
   media?: Array<{ id?: string; type?: string; url?: string; order?: number }>;
-  documents?: Array<{ id?: string; type?: string; url?: string; isPrivate?: boolean }>;
+  documents?: Array<{
+    id?: string;
+    type?: string;
+    name?: string | null;
+    url?: string;
+    storageKey?: string | null;
+    isPrivate?: boolean;
+  }>;
+  statusHistory?: Array<{
+    id?: string;
+    toStatus?: MyPropertyStatus;
+    reason?: string | null;
+    changedAt?: string;
+  }>;
   agency?: {
     name?: string;
     logoUrl?: string;
@@ -1876,6 +1896,7 @@ export type MyPropertyListing = {
   documents: Array<{
     id: string;
     type: string;
+    name?: string | null;
     url: string;
     storageKey?: string | null;
     isPrivate: boolean;
@@ -1948,7 +1969,7 @@ export async function addPropertyDocument(propertyId: string, url: string) {
 export async function uploadPropertyDocument(propertyId: string, file: File) {
   const formData = new FormData();
   formData.append("file", file);
-  return authFetch<{ id: string; url: string; storageKey?: string | null }>(
+  return authFetch<{ id: string; name?: string | null; url: string; storageKey?: string | null }>(
     `${apiUrl}/properties/${propertyId}/documents/upload`,
     { method: "POST", body: formData },
   );
@@ -2623,7 +2644,14 @@ export type AdminPropertySubmission = {
   amenities: string[];
   createdAt: string;
   media: Array<{ id: string; type: string; url: string; order: number }>;
-  documents: Array<{ id: string; type: string; url: string; isPrivate: boolean }>;
+  documents: Array<{
+    id: string;
+    type: string;
+    name?: string | null;
+    url: string;
+    storageKey?: string | null;
+    isPrivate: boolean;
+  }>;
   owner?: {
     user: {
       id: string;

@@ -25,14 +25,16 @@ import { StepType } from "@/components/listing/steps/StepType";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_LISTING_DRAFT,
+  getListingValidationIssues,
   getPropertyCharacteristics,
   sanitizePropertyCharacteristics,
   type ListingDraft,
+  type ListingDocument,
 } from "@/data/listing";
 import {
-  addPropertyDocument,
   addPropertyMedia,
   createProperty,
+  removePropertyDocument,
   removePropertyMediaByUrl,
   submitPropertyForVerification,
   updateProperty,
@@ -83,6 +85,14 @@ function buildPayload(draft: ListingDraft): PropertyDraftPayload {
     transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE",
     price: draft.price && draft.price > 0 ? draft.price : 1,
     pricePeriod: draft.transaction === "location" ? "monthly" : undefined,
+    negotiable: Boolean(draft.negotiable),
+    virtualTour: Boolean(draft.virtualTour),
+    availableImmediately: Boolean(draft.availableImmediately),
+    hidePrice: Boolean(draft.hidePrice),
+    energyClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport
+      ? draft.energy
+      : null,
+    gesClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport ? draft.ges : null,
     currency: "USD",
     surfaceArea: characteristics.surfaceArea,
     bedrooms: characteristics.bedrooms,
@@ -139,7 +149,6 @@ function NouvelleAnnonceAgence() {
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const syncedPhotos = useRef(new Set<string>());
-  const syncedDocuments = useRef(new Set<string>());
 
   const mergeDraft = (next: Partial<ListingDraft>) =>
     setDraft((previous) => {
@@ -152,11 +161,6 @@ function NouvelleAnnonceAgence() {
       if (syncedPhotos.current.has(url)) continue;
       await addPropertyMedia(id, url);
       syncedPhotos.current.add(url);
-    }
-    for (const url of draft.documentUrls) {
-      if (syncedDocuments.current.has(url)) continue;
-      await addPropertyDocument(id, url);
-      syncedDocuments.current.add(url);
     }
   };
 
@@ -189,15 +193,9 @@ function NouvelleAnnonceAgence() {
   };
 
   const publish = async () => {
-    const missing = [
-      !draft.title.trim() && "un titre",
-      !draft.description.trim() && "une description",
-      (!draft.price || draft.price <= 0) && "un prix",
-      !draft.city.trim() && "une ville",
-      !draft.commune.trim() && "une commune",
-    ].filter(Boolean);
-    if (missing.length) {
-      toast.error(`Complétez ${missing.join(", ")} avant de publier.`);
+    const issue = getListingValidationIssues(draft)[0];
+    if (issue) {
+      toast.error(issue.message);
       return;
     }
 
@@ -261,19 +259,54 @@ function NouvelleAnnonceAgence() {
     setIsSaving(true);
     try {
       const id = propertyId ?? (await persistDraft());
-      const uploaded = await Promise.all(files.map((file) => uploadPropertyDocument(id, file)));
-      const urls = uploaded.map((item) => item.url);
-      urls.forEach((url) => syncedDocuments.current.add(url));
-      setDraft((previous) => ({
-        ...previous,
-        documentUrls: [...new Set([...previous.documentUrls, ...urls])],
-      }));
-      toast.success(`${urls.length} document(s) ajoute(s)`);
+      const results = await Promise.allSettled(
+        files.map((file) => uploadPropertyDocument(id, file)),
+      );
+      const uploaded = results.flatMap((result, index) =>
+        result.status === "fulfilled"
+          ? [
+              {
+                id: result.value.id,
+                name: result.value.name || files[index]?.name || "Document",
+                url: result.value.url,
+              },
+            ]
+          : [],
+      );
+      const failed = results.length - uploaded.length;
+      if (uploaded.length > 0) {
+        setDraft((previous) => ({
+          ...previous,
+          documents: [...previous.documents, ...uploaded],
+        }));
+      }
+      if (failed > 0) {
+        toast.error(`${failed} document(s) non envoye(s); ${uploaded.length} ajoute(s).`);
+      } else {
+        toast.success(`${uploaded.length} document(s) ajoute(s)`);
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les documents");
       throw error;
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const removeDocument = async (document: ListingDocument) => {
+    try {
+      if (propertyId && document.id) {
+        await removePropertyDocument(propertyId, document.id);
+      }
+      setDraft((previous) => ({
+        ...previous,
+        documents: previous.documents.filter((item) =>
+          document.id ? item.id !== document.id : item.url !== document.url,
+        ),
+      }));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Impossible de supprimer le document");
+      throw error;
     }
   };
 
@@ -353,11 +386,11 @@ function NouvelleAnnonceAgence() {
           >
             <StepPhotos
               photoUrls={draft.photoUrls}
-              documentUrls={draft.documentUrls}
-              onChange={mergeDraft}
+              documents={draft.documents}
               onUploadPhotos={uploadPhotos}
               onRemovePhoto={removePhoto}
               onUploadDocuments={uploadDocuments}
+              onRemoveDocument={removeDocument}
             />
           </FormSection>
         </form>

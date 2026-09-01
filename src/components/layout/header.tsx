@@ -75,7 +75,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
   };
 
   const goToDeposit = () => {
-    requireAuth(() => navigate({ to: "/deposer-une-annonce" }));
+    requireAuth(() =>
+      navigate({
+        to: "/deposer-une-annonce",
+        search: { propertyId: undefined, mode: "new" },
+      }),
+    );
   };
 
   const handleSignOut = () => {

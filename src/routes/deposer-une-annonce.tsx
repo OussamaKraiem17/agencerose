@@ -1,24 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, FilePenLine, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/context/app-context";
 import {
   DEFAULT_LISTING_DRAFT,
   STEPS,
+  ENERGY_CLASSES,
+  getListingValidationIssues,
   getPropertyCharacteristics,
   sanitizePropertyCharacteristics,
   type ListingDraft,
+  type ListingDocument,
 } from "@/data/listing";
 import {
-  addPropertyDocument,
   addPropertyMedia,
   createProperty,
   ensureOwnerProfile,
   getMyPropertyDrafts,
   getPropertyById,
   refreshAuthSession,
+  removePropertyDocument,
   removePropertyMediaByUrl,
   submitPropertyForVerification,
   uploadPropertyPhotos,
@@ -43,7 +46,8 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export const Route = createFileRoute("/deposer-une-annonce")({
   validateSearch: (search: Record<string, unknown>) => ({
-    propertyId: typeof search.propertyId === "string" ? search.propertyId : undefined,
+    propertyId: typeof search["propertyId"] === "string" ? search["propertyId"] : undefined,
+    mode: search["mode"] === "resume" || search["mode"] === "new" ? search["mode"] : undefined,
   }),
   head: () => ({ meta: [{ title: "Deposer une annonce immobiliere - AgenceRose" }] }),
   component: DeposerUneAnnonce,
@@ -74,6 +78,21 @@ const DRAFT_PROPERTY_TYPE_MAP: Record<string, string> = {
 
 const ENVIRONMENT_FEATURES = ["transports", "schools", "shops", "greenSpaces"] as const;
 
+function energyClass(value: unknown) {
+  return ENERGY_CLASSES.includes(value as (typeof ENERGY_CLASSES)[number])
+    ? (value as (typeof ENERGY_CLASSES)[number])
+    : "D";
+}
+
+function documentName(document: any, index: number) {
+  if (document.name?.trim()) return document.name.trim();
+  if (document.storageKey) {
+    const storedName = String(document.storageKey).split("/").pop();
+    if (storedName) return storedName.replace(/^[0-9a-f]{8}-[0-9a-f-]{27}-/i, "");
+  }
+  return `Document ${index + 1}`;
+}
+
 function fromPropertyDraft(property: any): ListingDraft {
   const storedAmenities = Array.isArray(property.amenities) ? property.amenities : [];
   const features = Object.fromEntries(
@@ -98,18 +117,30 @@ function fromPropertyDraft(property: any): ListingDraft {
     amenities: storedAmenities.filter(
       (item: string) => !ENVIRONMENT_FEATURES.includes(item as any),
     ),
+    energy: energyClass(property.energyClass),
+    ges: energyClass(property.gesClass),
     title: property.title === "Brouillon immobilier" ? "" : (property.title ?? ""),
     description: property.description ?? "",
     highlights: "",
     features,
     price: Number(property.price) === 1 ? undefined : Number(property.price),
+    negotiable: Boolean(property.negotiable),
+    virtualTour: Boolean(property.virtualTour),
+    availableImmediately: Boolean(property.availableImmediately),
+    hidePrice: Boolean(property.hidePrice),
     photoUrls: Array.isArray(property.media)
       ? property.media
           .filter((item: any) => item.type === "PHOTO" && item.url)
           .map((item: any) => item.url)
       : [],
-    documentUrls: Array.isArray(property.documents)
-      ? property.documents.filter((item: any) => item.url).map((item: any) => item.url)
+    documents: Array.isArray(property.documents)
+      ? property.documents
+          .filter((item: any) => item.url)
+          .map((item: any, index: number) => ({
+            id: item.id,
+            name: documentName(item, index),
+            url: item.url,
+          }))
       : [],
   };
 }
@@ -131,6 +162,14 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
     transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE",
     price: draft.price && draft.price > 0 ? draft.price : 1,
     pricePeriod: draft.transaction === "location" ? "monthly" : undefined,
+    negotiable: Boolean(draft.negotiable),
+    virtualTour: Boolean(draft.virtualTour),
+    availableImmediately: Boolean(draft.availableImmediately),
+    hidePrice: Boolean(draft.hidePrice),
+    energyClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport
+      ? draft.energy
+      : null,
+    gesClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport ? draft.ges : null,
     currency: "USD",
     surfaceArea: characteristics.surfaceArea,
     bedrooms: characteristics.bedrooms,
@@ -149,7 +188,7 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
 }
 
 function DeposerUneAnnonce() {
-  const { propertyId: requestedPropertyId } = Route.useSearch();
+  const { propertyId: requestedPropertyId, mode } = Route.useSearch();
   const { user, openAuth } = useApp();
   const [current, setCurrent] = useState(0);
   const [done, setDone] = useState(false);
@@ -161,7 +200,6 @@ function DeposerUneAnnonce() {
   const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
   const [draftLoadNonce, setDraftLoadNonce] = useState(0);
   const syncedPhotos = useRef(new Set<string>());
-  const syncedDocuments = useRef(new Set<string>());
 
   useEffect(() => {
     if (!user) openAuth("login");
@@ -187,7 +225,9 @@ function DeposerUneAnnonce() {
           }
           return property;
         })
-      : getMyPropertyDrafts().then((drafts) => drafts[0]);
+      : mode === "resume"
+        ? getMyPropertyDrafts().then((drafts) => drafts[0])
+        : Promise.resolve(undefined);
 
     void propertyRequest
       .then((latest) => {
@@ -195,7 +235,6 @@ function DeposerUneAnnonce() {
         if (!latest) {
           setDraft(DEFAULT_LISTING_DRAFT);
           syncedPhotos.current = new Set();
-          syncedDocuments.current = new Set();
           return;
         }
 
@@ -203,7 +242,6 @@ function DeposerUneAnnonce() {
         setDraft(restored);
         setPropertyId(latest.id);
         syncedPhotos.current = new Set(restored.photoUrls);
-        syncedDocuments.current = new Set(restored.documentUrls);
         if (latest.status === "CORRECTION_REQUESTED") {
           const correction = latest.statusHistory?.find(
             (entry: { toStatus?: string }) => entry.toStatus === "CORRECTION_REQUESTED",
@@ -231,7 +269,7 @@ function DeposerUneAnnonce() {
     return () => {
       cancelled = true;
     };
-  }, [user, draftLoadNonce, requestedPropertyId]);
+  }, [user, draftLoadNonce, requestedPropertyId, mode]);
 
   const mergeDraft = (next: Partial<ListingDraft>) =>
     setDraft((previous) => {
@@ -254,11 +292,6 @@ function DeposerUneAnnonce() {
       if (syncedPhotos.current.has(url)) continue;
       await addPropertyMedia(id, url);
       syncedPhotos.current.add(url);
-    }
-    for (const url of draft.documentUrls) {
-      if (syncedDocuments.current.has(url)) continue;
-      await addPropertyDocument(id, url);
-      syncedDocuments.current.add(url);
     }
   };
 
@@ -295,6 +328,16 @@ function DeposerUneAnnonce() {
   };
 
   const next = async () => {
+    const issues = getListingValidationIssues(draft);
+    const issue =
+      current === steps.length - 1 ? issues[0] : issues.find((item) => item.stepId === step.id);
+    if (issue) {
+      toast.error(issue.message);
+      const issueIndex = steps.findIndex((item) => item.id === issue.stepId);
+      if (issueIndex >= 0 && issueIndex !== current) goTo(issueIndex);
+      return;
+    }
+
     const id = await saveDraft(false);
     if (!id) return;
     if (current === steps.length - 1) {
@@ -355,17 +398,46 @@ function DeposerUneAnnonce() {
   const uploadDocuments = async (files: File[]) => {
     const id = propertyId ?? (await saveDraft(false));
     if (!id) return;
-    try {
-      const uploaded = await Promise.all(files.map((file) => uploadPropertyDocument(id, file)));
-      const urls = uploaded.map((item) => item.url);
-      urls.forEach((url) => syncedDocuments.current.add(url));
+    const results = await Promise.allSettled(files.map((file) => uploadPropertyDocument(id, file)));
+    const uploaded = results.flatMap((result, index) =>
+      result.status === "fulfilled"
+        ? [
+            {
+              id: result.value.id,
+              name: result.value.name || files[index]?.name || "Document",
+              url: result.value.url,
+            },
+          ]
+        : [],
+    );
+    const failed = results.length - uploaded.length;
+
+    if (uploaded.length > 0) {
       setDraft((previous) => ({
         ...previous,
-        documentUrls: [...new Set([...previous.documentUrls, ...urls])],
+        documents: [...previous.documents, ...uploaded],
       }));
-      toast.success(`${urls.length} document(s) ajoute(s)`);
+    }
+    if (failed > 0) {
+      toast.error(`${failed} document(s) non envoye(s); ${uploaded.length} ajoute(s).`);
+    } else {
+      toast.success(`${uploaded.length} document(s) ajoute(s)`);
+    }
+  };
+
+  const removeDocument = async (document: ListingDocument) => {
+    try {
+      if (propertyId && document.id) {
+        await removePropertyDocument(propertyId, document.id);
+      }
+      setDraft((previous) => ({
+        ...previous,
+        documents: previous.documents.filter((item) =>
+          document.id ? item.id !== document.id : item.url !== document.url,
+        ),
+      }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les documents");
+      toast.error(error instanceof Error ? error.message : "Impossible de supprimer le document");
       throw error;
     }
   };
@@ -390,11 +462,11 @@ function DeposerUneAnnonce() {
         return (
           <StepPhotos
             photoUrls={draft.photoUrls}
-            documentUrls={draft.documentUrls}
-            onChange={mergeDraft}
+            documents={draft.documents}
             onUploadPhotos={uploadPhotos}
             onRemovePhoto={removePhoto}
             onUploadDocuments={uploadDocuments}
+            onRemoveDocument={removeDocument}
           />
         );
       case "description":
@@ -455,6 +527,14 @@ function DeposerUneAnnonce() {
             Retour a l'accueil
           </Link>
           <div className="flex items-center gap-2">
+            {!requestedPropertyId ? (
+              <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+                <Link to="/mes-annonces">
+                  <FilePenLine className="size-4" />
+                  Reprendre un brouillon
+                </Link>
+              </Button>
+            ) : null}
             <ThemeToggle />
             <span className="hidden items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex">
               <Plus className="h-4 w-4" />

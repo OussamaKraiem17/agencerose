@@ -120,7 +120,14 @@ export function AccountHeader() {
           </DropdownMenu>
           <Button
             className="hidden md:flex"
-            onClick={() => requireAuth(() => navigate({ to: "/deposer-une-annonce" }))}
+            onClick={() =>
+              requireAuth(() =>
+                navigate({
+                  to: "/deposer-une-annonce",
+                  search: { propertyId: undefined, mode: "new" },
+                }),
+              )
+            }
           >
             <Plus className="h-4 w-4" /> Déposer une annonce
           </Button>
