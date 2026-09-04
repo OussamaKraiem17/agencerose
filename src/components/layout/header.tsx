@@ -30,12 +30,66 @@ import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-const NAV = [
-  { label: "Accueil", to: "/" },
-  { label: "Propriétés", to: "/proprietes" },
-  { label: "Articles", to: "/articles" },
-  { label: "À propos", to: "/a-propos" },
-  { label: "Contactez-nous", to: "/contact" },
+const NAV_SECTIONS = [
+  {
+    label: "ACHETER",
+    items: [
+      {
+        label: "Maisons & villas",
+        to: "/proprietes",
+        search: { transactionType: "SALE", types: ["HOUSE", "VILLA"] },
+      },
+      {
+        label: "Appartements",
+        to: "/proprietes",
+        search: { transactionType: "SALE", type: "APARTMENT" },
+      },
+      { label: "Terrains", to: "/proprietes", search: { transactionType: "SALE", type: "LAND" } },
+      {
+        label: "Programmes neufs",
+        to: "/proprietes",
+        search: { transactionType: "NEW_DEVELOPMENT" },
+      },
+      { label: "Guide de l'achat", to: "/articles", search: { category: "ACHAT" } },
+    ],
+  },
+  {
+    label: "LOUER",
+    items: [
+      {
+        label: "Biens à louer",
+        to: "/proprietes",
+        search: { transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"] },
+      },
+      { label: "Meublés", to: "/proprietes", search: { transactionType: "RENTAL_SHORT" } },
+      { label: "Longue durée", to: "/proprietes", search: { transactionType: "RENTAL_LONG" } },
+      {
+        label: "Bureaux & commerces",
+        to: "/proprietes",
+        search: { transactionType: "RENTAL_LONG", types: ["OFFICE", "COMMERCIAL"] },
+      },
+      { label: "Locations corporate", to: "/contact" },
+      { label: "Guide de la location", to: "/articles", search: { category: "LOCATION" } },
+    ],
+  },
+  {
+    label: "VENDRE",
+    items: [
+      { label: "Confier mon bien", to: "/deposer-une-annonce" },
+      { label: "Estimer mon bien", to: "/contact" },
+      { label: "Préparer mon dossier", to: "/contact" },
+      { label: "Nos dernières ventes", to: "/proprietes", search: { transactionType: "SALE" } },
+    ],
+  },
+  {
+    label: "EMPRUNTER",
+    items: [
+      { label: "Simuler mon financement", to: "/contact" },
+      { label: "Calculer ma capacité", to: "/contact" },
+      { label: "Partenaires financiers", to: "/contact" },
+      { label: "Préparer mon dossier", to: "/contact" },
+    ],
+  },
 ] as const;
 
 const NOTIFICATIONS = [
@@ -52,6 +106,8 @@ const NOTIFICATIONS = [
 export function Header({ solid = false }: { solid?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [mobileSection, setMobileSection] = useState<string | null>(null);
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
   const navigate = useNavigate();
 
@@ -100,28 +156,75 @@ export function Header({ solid = false }: { solid?: boolean }) {
       )}
     >
       <div className="section-shell flex h-18 items-center gap-4 py-3">
-        <a href="#top" className="shrink-0" aria-label="AgenceRose — accueil">
+        <Link to="/" className="flex shrink-0 items-center" aria-label="AgenceRose — accueil">
           <Logo inverted={onDark} compact version="v2" />
-        </a>
+        </Link>
 
         <nav
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex"
           aria-label="Navigation principale"
+          onMouseLeave={() => setActiveMenu(null)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              setActiveMenu(null);
+            }
+          }}
         >
-          {NAV.map((item) => (
-            <Link
-              key={item.label}
-              to={item.to}
-              hash={"hash" in item ? item.hash : undefined}
-              className={cn(
-                "relative rounded-full px-3 py-2 text-[13px] font-semibold transition-colors",
-                onDark
-                  ? "text-ink-foreground/85 hover:bg-ink-foreground/12 hover:text-ink-foreground"
-                  : "text-foreground/75 hover:bg-accent hover:text-primary",
-              )}
+          {NAV_SECTIONS.map((section) => (
+            <div
+              key={section.label}
+              className="relative"
+              onMouseEnter={() => setActiveMenu(section.label)}
             >
-              {item.label}
-            </Link>
+              <button
+                type="button"
+                aria-expanded={activeMenu === section.label}
+                onFocus={() => setActiveMenu(section.label)}
+                className={cn(
+                  "group inline-flex items-center gap-1 rounded-full px-3 py-2 text-[12px] font-bold tracking-[0.08em] transition-colors",
+                  onDark
+                    ? "text-ink-foreground/85 hover:bg-ink-foreground/12 hover:text-ink-foreground"
+                    : "text-foreground/75 hover:bg-accent hover:text-primary",
+                )}
+              >
+                {section.label}
+                <ChevronDown className="size-3.5 transition-transform group-aria-expanded:rotate-180" />
+              </button>
+
+              {activeMenu === section.label ? (
+                <div className="absolute left-1/2 top-full z-50 w-[min(88vw,21rem)] -translate-x-1/2 pt-3">
+                  <div className="rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-[var(--shadow-lift)]">
+                    <p className="px-3 pb-2 pt-1 text-[10px] font-bold tracking-[0.16em] text-primary">
+                      {section.label}
+                    </p>
+                    <div className="grid gap-0.5">
+                      {section.items.map((item) =>
+                        "search" in item ? (
+                          <Link
+                            key={item.label}
+                            to={item.to}
+                            search={item.search}
+                            onClick={() => setActiveMenu(null)}
+                            className="rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
+                          >
+                            {item.label}
+                          </Link>
+                        ) : (
+                          <Link
+                            key={item.label}
+                            to={item.to}
+                            onClick={() => setActiveMenu(null)}
+                            className="rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
+                          >
+                            {item.label}
+                          </Link>
+                        ),
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
           ))}
         </nav>
 
@@ -317,19 +420,64 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <div className="flex h-full flex-col">
                 <div className="border-b border-border p-5">
-                  <Logo compact version="v2" />
+                  <Link
+                    to="/"
+                    className="inline-flex items-center"
+                    aria-label="AgenceRose — accueil"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <Logo compact version="v2" />
+                  </Link>
                 </div>
-                <nav className="flex-1 overflow-y-auto p-3">
-                  {NAV.map((item) => (
-                    <Link
-                      key={item.label}
-                      to={item.to}
-                      hash={"hash" in item ? item.hash : undefined}
-                      onClick={() => setMobileOpen(false)}
-                      className="block rounded-xl px-4 py-3 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
-                    >
-                      {item.label}
-                    </Link>
+                <nav className="flex-1 overflow-y-auto p-3" aria-label="Navigation mobile">
+                  {NAV_SECTIONS.map((section) => (
+                    <div key={section.label} className="border-b border-border/70 last:border-b-0">
+                      <button
+                        type="button"
+                        aria-expanded={mobileSection === section.label}
+                        onClick={() =>
+                          setMobileSection((current) =>
+                            current === section.label ? null : section.label,
+                          )
+                        }
+                        className="group flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left text-sm font-bold tracking-[0.08em] transition-colors hover:bg-accent hover:text-primary"
+                      >
+                        {section.label}
+                        <ChevronDown className="size-4 transition-transform group-aria-expanded:rotate-180" />
+                      </button>
+                      {mobileSection === section.label ? (
+                        <div className="mb-2 grid gap-0.5 pl-3">
+                          {section.items.map((item) =>
+                            "search" in item ? (
+                              <Link
+                                key={item.label}
+                                to={item.to}
+                                search={item.search}
+                                onClick={() => {
+                                  setMobileOpen(false);
+                                  setMobileSection(null);
+                                }}
+                                className="rounded-lg px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                              >
+                                {item.label}
+                              </Link>
+                            ) : (
+                              <Link
+                                key={item.label}
+                                to={item.to}
+                                onClick={() => {
+                                  setMobileOpen(false);
+                                  setMobileSection(null);
+                                }}
+                                className="rounded-lg px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                              >
+                                {item.label}
+                              </Link>
+                            ),
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
                   ))}
                 </nav>
                 <div className="space-y-2 border-t border-border p-4">

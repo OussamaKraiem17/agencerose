@@ -101,6 +101,8 @@ export interface SearchPropertiesParams {
   transactionType?:
     "SALE" | "RENTAL_LONG" | "RENTAL_SHORT" | "NEW_DEVELOPMENT" | "COMMERCIAL" | "INVESTMENT";
   type?: "APARTMENT" | "HOUSE" | "VILLA" | "LAND" | "OFFICE" | "COMMERCIAL" | "LOT" | "OTHER";
+  transactionTypes?: Array<NonNullable<SearchPropertiesParams["transactionType"]>>;
+  types?: Array<NonNullable<SearchPropertiesParams["type"]>>;
 }
 
 export interface SearchPropertiesResult {
@@ -555,6 +557,95 @@ export type CurrentUser = {
 
 export async function getCurrentUser() {
   return authFetch<CurrentUser>(`${apiUrl}/users/me`);
+}
+
+export type PromoterRequestPayload = {
+  companyName: string;
+  legalRepresentative: string;
+  registrationNumber: string;
+  taxNumber?: string;
+  phone: string;
+  email: string;
+  address: string;
+  city: string;
+  website?: string;
+  activityDescription: string;
+};
+
+export async function submitPromoterRequest(payload: PromoterRequestPayload) {
+  return authFetch<{
+    id: string;
+    verificationStatus: "PENDING" | "VERIFIED" | "REJECTED" | "UNVERIFIED";
+    companyName: string;
+  }>(`${apiUrl}/users/me/promoter-request`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export type CommissionnaireRequestPayload = {
+  organizationName?: string;
+  phone: string;
+  email: string;
+  city: string;
+  zones: string;
+  experience: string;
+  website?: string;
+  motivation: string;
+  termsAccepted: boolean;
+};
+
+export async function submitCommissionnaireRequest(payload: CommissionnaireRequestPayload) {
+  return authFetch<{ id: string; verificationStatus: string }>(
+    `${apiUrl}/users/me/commissionnaire-request`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export type AdminCommissionnaireRequest = {
+  id: string;
+  userId: string;
+  organizationName?: string | null;
+  phone: string;
+  email: string;
+  city: string;
+  zones: string;
+  experience: string;
+  website?: string | null;
+  motivation: string;
+  termsAccepted: boolean;
+  verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
+  createdAt: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+  };
+};
+
+export function getAdminCommissionnaireRequests(status = "PENDING") {
+  const url = new URL(`${apiUrl}/admin/commissionnaire-requests`);
+  if (status && status !== "Tous") url.searchParams.set("status", status);
+  return authFetch<AdminCommissionnaireRequest[]>(url.toString());
+}
+
+export function approveAdminCommissionnaireRequest(userId: string) {
+  return authFetch(`${apiUrl}/admin/commissionnaire-requests/${userId}/approve`, {
+    method: "POST",
+  });
+}
+
+export function rejectAdminCommissionnaireRequest(userId: string) {
+  return authFetch(`${apiUrl}/admin/commissionnaire-requests/${userId}/reject`, {
+    method: "POST",
+  });
 }
 
 export type AgencyContext = {
@@ -2370,6 +2461,52 @@ export function getAdminUsers(q?: string, role?: string) {
   return authFetch<AdminUserRecord[]>(url.toString());
 }
 
+export type AdminPromoterRequest = {
+  id: string;
+  userId: string;
+  companyName: string;
+  legalRepresentative?: string | null;
+  registrationNumber?: string | null;
+  taxNumber?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  city?: string | null;
+  website?: string | null;
+  activityDescription?: string | null;
+  verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED";
+  createdAt: string;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    phone?: string | null;
+  };
+};
+
+export function getAdminPromoterRequests(status = "PENDING") {
+  const url = new URL(`${apiUrl}/admin/promoter-requests`);
+  if (status && status !== "Tous") url.searchParams.set("status", status);
+  return authFetch<AdminPromoterRequest[]>(url.toString());
+}
+
+export function approveAdminPromoterRequest(userId: string) {
+  return authFetch(`${apiUrl}/admin/promoter-requests/${userId}/approve`, { method: "POST" });
+}
+
+export function rejectAdminPromoterRequest(userId: string) {
+  return authFetch(`${apiUrl}/admin/promoter-requests/${userId}/reject`, { method: "POST" });
+}
+
+export function sendAdminPromoterMessage(userId: string, content: string) {
+  return authFetch(`${apiUrl}/admin/promoter-requests/${userId}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
+}
+
 export type AdminAgencyRecord = {
   id: string;
   name: string;
@@ -2505,6 +2642,14 @@ export function getAdminArticles(status?: ArticleStatus) {
   const url = new URL(`${apiUrl}/content/admin/articles`);
   if (status) url.searchParams.set("status", status);
   return authFetch<AdminArticle[]>(url.toString());
+}
+export async function uploadArticleCover(file: File) {
+  const formData = new FormData();
+  formData.append("file", file);
+  return authFetch<{ key: string; url: string }>(`${apiUrl}/content/admin/articles/cover/upload`, {
+    method: "POST",
+    body: formData,
+  });
 }
 export function createArticle(payload: ArticlePayload, publish = false) {
   return authFetch<AdminArticle>(`${apiUrl}/content/admin/articles?publish=${publish}`, {

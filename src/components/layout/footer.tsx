@@ -67,7 +67,9 @@ export function Footer() {
       <div className="section-shell py-14 sm:py-16">
         <div className="grid gap-11 sm:grid-cols-2 lg:grid-cols-[1.25fr_0.7fr_0.8fr_1.25fr] lg:gap-12">
           <div className="min-w-0 sm:col-span-2 lg:col-span-1">
-            <Logo inverted />
+            <Link to="/" className="inline-flex" aria-label="AgenceRose — accueil">
+              <Logo inverted />
+            </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-foreground/65">
               Votre expert immobilier pour la vente et la location de villas, appartements, terrains
               et opportunités rentables en République démocratique du Congo.

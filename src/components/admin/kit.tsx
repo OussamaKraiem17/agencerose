@@ -78,11 +78,21 @@ export function Panneau({ children, className }: { children: ReactNode; classNam
   );
 }
 
-export function Tableau({ children }: { children: ReactNode }) {
+export function Tableau({
+  children,
+  className,
+  tableClassName,
+}: {
+  children: ReactNode;
+  className?: string;
+  tableClassName?: string;
+}) {
   return (
-    <Panneau className="overflow-hidden">
+    <Panneau className={cn("overflow-hidden", className)}>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">{children}</table>
+        <table className={cn("w-full border-collapse text-[13px]", tableClassName)}>
+          {children}
+        </table>
       </div>
     </Panneau>
   );
@@ -101,9 +111,20 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   );
 }
 
-export function Td({ children, className }: { children?: ReactNode; className?: string }) {
+export function Td({
+  children,
+  className,
+  colSpan,
+}: {
+  children?: ReactNode;
+  className?: string;
+  colSpan?: number;
+}) {
   return (
-    <td className={cn("border-b border-border/70 px-3 py-2 align-middle", className)}>
+    <td
+      colSpan={colSpan}
+      className={cn("border-b border-border/70 px-3 py-2 align-middle", className)}
+    >
       {children}
     </td>
   );

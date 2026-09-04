@@ -57,8 +57,19 @@ export function AppSidebar({
     <Sidebar collapsible="icon" className="border-r">
       <SidebarHeader className="gap-3 border-b p-3">
         <div className="flex items-center gap-2.5">
-          <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] shrink-0 object-contain object-left dark:hidden" />
-          <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] shrink-0 object-contain object-left dark:block" />
+          <Link to="/" className="flex shrink-0 items-center" aria-label="AgenceRose — accueil">
+            <img
+              src={logoRed}
+              alt="Logo Agence Rose"
+              className="h-8 w-[100px] object-contain object-left dark:hidden"
+            />
+            <img
+              src={logoWhite}
+              alt=""
+              aria-hidden="true"
+              className="hidden h-8 w-[100px] object-contain object-left dark:block"
+            />
+          </Link>
           {!collapsed && (
             <div className="min-w-0">
               <p className="truncate text-xs text-muted-foreground">Espace Professionnel</p>

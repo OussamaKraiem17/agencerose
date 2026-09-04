@@ -39,8 +39,10 @@ import { Route as AdminAdminClientsCrmRouteImport } from './routes/_admin/admin/
 import { Route as AdminAdminEquipeRouteImport } from './routes/_admin/admin/equipe'
 import { Route as AdminAdminFollowUpsRouteImport } from './routes/_admin/admin/follow-ups'
 import { Route as AdminAdminHistoriqueRouteImport } from './routes/_admin/admin/historique'
+import { Route as AdminAdminMessagesRouteImport } from './routes/_admin/admin/messages'
 import { Route as AdminAdminParametrageRouteImport } from './routes/_admin/admin/parametrage'
 import { Route as AdminAdminPartenariatsRouteImport } from './routes/_admin/admin/partenariats'
+import { Route as AdminAdminPromoteursRouteImport } from './routes/_admin/admin/promoteurs'
 import { Route as AdminAdminUtilisateursRouteImport } from './routes/_admin/admin/utilisateurs'
 import { Route as AdminAdminVisitesRouteImport } from './routes/_admin/admin/visites'
 import { Route as AgencyAgenceIndexRouteImport } from './routes/_agency/agence/index'
@@ -231,6 +233,11 @@ const AdminAdminHistoriqueRoute = AdminAdminHistoriqueRouteImport.update({
   path: '/admin/historique',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAdminMessagesRoute = AdminAdminMessagesRouteImport.update({
+  id: '/admin/messages',
+  path: '/admin/messages',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAdminParametrageRoute = AdminAdminParametrageRouteImport.update({
   id: '/admin/parametrage',
   path: '/admin/parametrage',
@@ -239,6 +246,11 @@ const AdminAdminParametrageRoute = AdminAdminParametrageRouteImport.update({
 const AdminAdminPartenariatsRoute = AdminAdminPartenariatsRouteImport.update({
   id: '/admin/partenariats',
   path: '/admin/partenariats',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminPromoteursRoute = AdminAdminPromoteursRouteImport.update({
+  id: '/admin/promoteurs',
+  path: '/admin/promoteurs',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAdminUtilisateursRoute = AdminAdminUtilisateursRouteImport.update({
@@ -487,8 +499,10 @@ export interface FileRoutesByFullPath {
   '/admin/equipe': typeof AdminAdminEquipeRoute
   '/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/admin/historique': typeof AdminAdminHistoriqueRoute
+  '/admin/messages': typeof AdminAdminMessagesRoute
   '/admin/parametrage': typeof AdminAdminParametrageRoute
   '/admin/partenariats': typeof AdminAdminPartenariatsRoute
+  '/admin/promoteurs': typeof AdminAdminPromoteursRoute
   '/admin/utilisateurs': typeof AdminAdminUtilisateursRoute
   '/admin/visites': typeof AdminAdminVisitesRoute
   '/agence/abonnement': typeof AgencyAgenceAbonnementRoute
@@ -560,8 +574,10 @@ export interface FileRoutesByTo {
   '/admin/equipe': typeof AdminAdminEquipeRoute
   '/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/admin/historique': typeof AdminAdminHistoriqueRoute
+  '/admin/messages': typeof AdminAdminMessagesRoute
   '/admin/parametrage': typeof AdminAdminParametrageRoute
   '/admin/partenariats': typeof AdminAdminPartenariatsRoute
+  '/admin/promoteurs': typeof AdminAdminPromoteursRoute
   '/admin/utilisateurs': typeof AdminAdminUtilisateursRoute
   '/admin/visites': typeof AdminAdminVisitesRoute
   '/agence/abonnement': typeof AgencyAgenceAbonnementRoute
@@ -638,8 +654,10 @@ export interface FileRoutesById {
   '/_admin/admin/equipe': typeof AdminAdminEquipeRoute
   '/_admin/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/_admin/admin/historique': typeof AdminAdminHistoriqueRoute
+  '/_admin/admin/messages': typeof AdminAdminMessagesRoute
   '/_admin/admin/parametrage': typeof AdminAdminParametrageRoute
   '/_admin/admin/partenariats': typeof AdminAdminPartenariatsRoute
+  '/_admin/admin/promoteurs': typeof AdminAdminPromoteursRoute
   '/_admin/admin/utilisateurs': typeof AdminAdminUtilisateursRoute
   '/_admin/admin/visites': typeof AdminAdminVisitesRoute
   '/_agency/agence/abonnement': typeof AgencyAgenceAbonnementRoute
@@ -713,8 +731,10 @@ export interface FileRouteTypes {
     | '/admin/equipe'
     | '/admin/follow-ups'
     | '/admin/historique'
+    | '/admin/messages'
     | '/admin/parametrage'
     | '/admin/partenariats'
+    | '/admin/promoteurs'
     | '/admin/utilisateurs'
     | '/admin/visites'
     | '/agence/abonnement'
@@ -786,8 +806,10 @@ export interface FileRouteTypes {
     | '/admin/equipe'
     | '/admin/follow-ups'
     | '/admin/historique'
+    | '/admin/messages'
     | '/admin/parametrage'
     | '/admin/partenariats'
+    | '/admin/promoteurs'
     | '/admin/utilisateurs'
     | '/admin/visites'
     | '/agence/abonnement'
@@ -863,8 +885,10 @@ export interface FileRouteTypes {
     | '/_admin/admin/equipe'
     | '/_admin/admin/follow-ups'
     | '/_admin/admin/historique'
+    | '/_admin/admin/messages'
     | '/_admin/admin/parametrage'
     | '/_admin/admin/partenariats'
+    | '/_admin/admin/promoteurs'
     | '/_admin/admin/utilisateurs'
     | '/_admin/admin/visites'
     | '/_agency/agence/abonnement'
@@ -1141,6 +1165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAdminHistoriqueRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/admin/messages': {
+      id: '/_admin/admin/messages'
+      path: '/admin/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AdminAdminMessagesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/admin/parametrage': {
       id: '/_admin/admin/parametrage'
       path: '/admin/parametrage'
@@ -1153,6 +1184,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/partenariats'
       fullPath: '/admin/partenariats'
       preLoaderRoute: typeof AdminAdminPartenariatsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/promoteurs': {
+      id: '/_admin/admin/promoteurs'
+      path: '/admin/promoteurs'
+      fullPath: '/admin/promoteurs'
+      preLoaderRoute: typeof AdminAdminPromoteursRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/admin/utilisateurs': {
@@ -1489,8 +1527,10 @@ interface AdminRouteChildren {
   AdminAdminEquipeRoute: typeof AdminAdminEquipeRoute
   AdminAdminFollowUpsRoute: typeof AdminAdminFollowUpsRoute
   AdminAdminHistoriqueRoute: typeof AdminAdminHistoriqueRoute
+  AdminAdminMessagesRoute: typeof AdminAdminMessagesRoute
   AdminAdminParametrageRoute: typeof AdminAdminParametrageRoute
   AdminAdminPartenariatsRoute: typeof AdminAdminPartenariatsRoute
+  AdminAdminPromoteursRoute: typeof AdminAdminPromoteursRoute
   AdminAdminUtilisateursRoute: typeof AdminAdminUtilisateursRoute
   AdminAdminVisitesRoute: typeof AdminAdminVisitesRoute
   AdminAdminIndexRoute: typeof AdminAdminIndexRoute
@@ -1505,8 +1545,10 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminEquipeRoute: AdminAdminEquipeRoute,
   AdminAdminFollowUpsRoute: AdminAdminFollowUpsRoute,
   AdminAdminHistoriqueRoute: AdminAdminHistoriqueRoute,
+  AdminAdminMessagesRoute: AdminAdminMessagesRoute,
   AdminAdminParametrageRoute: AdminAdminParametrageRoute,
   AdminAdminPartenariatsRoute: AdminAdminPartenariatsRoute,
+  AdminAdminPromoteursRoute: AdminAdminPromoteursRoute,
   AdminAdminUtilisateursRoute: AdminAdminUtilisateursRoute,
   AdminAdminVisitesRoute: AdminAdminVisitesRoute,
   AdminAdminIndexRoute: AdminAdminIndexRoute,

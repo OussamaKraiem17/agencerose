@@ -10,8 +10,19 @@ export function AppSidebar() {
   return (
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
       <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4">
-        <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] object-contain object-left dark:hidden" />
-        <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] object-contain object-left dark:block" />
+        <Link to="/" className="flex items-center" aria-label="AgenceRose — accueil">
+          <img
+            src={logoRed}
+            alt="Logo Agence Rose"
+            className="h-8 w-[100px] object-contain object-left dark:hidden"
+          />
+          <img
+            src={logoWhite}
+            alt=""
+            aria-hidden="true"
+            className="hidden h-8 w-[100px] object-contain object-left dark:block"
+          />
+        </Link>
         <div className="leading-tight">
           <div className="text-[11px] text-sidebar-foreground/60">CRM · Kinshasa</div>
         </div>

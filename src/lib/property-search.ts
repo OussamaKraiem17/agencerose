@@ -33,16 +33,26 @@ function stringValue(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+function enumValues<T extends string>(value: unknown, allowed: Set<T>) {
+  const values = Array.isArray(value) ? value : value == null ? [] : [value];
+  const parsed = values.filter(
+    (item): item is T => typeof item === "string" && allowed.has(item as T),
+  );
+  return parsed.length ? parsed : undefined;
+}
+
 export function parsePropertySearch(search: Record<string, unknown>): SearchPropertiesParams {
   const transactionType = stringValue(search["transactionType"]);
   const type = stringValue(search["type"]);
+  const transactionTypeValues = enumValues(search["transactionTypes"], transactionTypes);
+  const propertyTypeValues = enumValues(search["types"], propertyTypes);
   const amenities = Array.isArray(search["amenities"])
     ? search["amenities"].filter((value): value is string => typeof value === "string")
     : stringValue(search["amenities"])
       ? [stringValue(search["amenities"])!]
       : undefined;
 
-  return {
+  const parsed: SearchPropertiesParams = {
     page: positiveInteger(search["page"]) || 1,
     limit: positiveInteger(search["limit"]) || 100,
     query: stringValue(search["query"]),
@@ -62,6 +72,11 @@ export function parsePropertySearch(search: Record<string, unknown>): SearchProp
         ? (type as SearchPropertiesParams["type"])
         : undefined,
   };
+
+  if (transactionTypeValues) parsed.transactionTypes = transactionTypeValues;
+  if (propertyTypeValues) parsed.types = propertyTypeValues;
+
+  return parsed;
 }
 
 export function serializePropertySearch(params: SearchPropertiesParams) {

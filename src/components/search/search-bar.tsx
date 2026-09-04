@@ -77,16 +77,22 @@ export function SearchBar({
   useEffect(() => {
     if (!initialParams) return;
 
-    const nextTab =
-      initialParams.type === "LAND"
-        ? "Terrain"
-        : initialParams.transactionType === "RENTAL_LONG"
-          ? "Louer"
-          : initialParams.transactionType === "NEW_DEVELOPMENT"
-            ? "Neuf"
-            : "Acheter";
+    const selectedTypes = initialParams.types ?? (initialParams.type ? [initialParams.type] : []);
+    const selectedTransactions =
+      initialParams.transactionTypes ??
+      (initialParams.transactionType ? [initialParams.transactionType] : []);
+    const nextTab = selectedTypes.includes("LAND")
+      ? "Terrain"
+      : selectedTransactions.includes("RENTAL_LONG") ||
+          selectedTransactions.includes("RENTAL_SHORT")
+        ? "Louer"
+        : selectedTransactions.includes("NEW_DEVELOPMENT")
+          ? "Neuf"
+          : "Acheter";
     const nextType =
-      TYPES.find((candidate) => typeMap[candidate] === initialParams.type) ?? "Tous les biens";
+      selectedTypes.length === 1
+        ? (TYPES.find((candidate) => typeMap[candidate] === selectedTypes[0]) ?? "Tous les biens")
+        : "Tous les biens";
 
     setTab(nextTab);
     setLocation(initialParams.query ?? "");

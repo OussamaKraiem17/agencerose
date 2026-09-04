@@ -5,6 +5,8 @@ import { Footer } from "@/components/layout/footer";
 import { Hero } from "@/components/sections/hero";
 import { Featured } from "@/components/sections/featured";
 import { Listings } from "@/components/sections/listings";
+import { Articles } from "@/components/sections/articles";
+import { Profiles } from "@/components/sections/profiles";
 import { Services } from "@/components/sections/services";
 import { Newsletter } from "@/components/sections/newsletter";
 import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
@@ -42,6 +44,8 @@ function Index() {
         <Hero onSearch={setSearchParams} />
         <Featured />
         <Listings searchParams={searchParams} />
+        <Articles />
+        <Profiles />
         <Services />
         <Newsletter />
       </main>

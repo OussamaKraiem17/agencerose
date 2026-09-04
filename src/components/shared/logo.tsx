@@ -13,9 +13,13 @@ export function Logo({
   version?: "current" | "v2";
 }) {
   const useV2 = version === "v2";
-  const size = compact ? (useV2 ? "w-[152px]" : "w-[72px]") : "w-[96px]";
+  const size = compact
+    ? useV2
+      ? "h-12 w-[152px] object-cover object-center"
+      : "w-[72px]"
+    : "w-[96px]";
   const width = compact ? (useV2 ? 152 : 72) : 96;
-  const height = compact ? (useV2 ? 152 : 52) : 69;
+  const height = compact ? (useV2 ? 52 : 52) : 69;
   const redLogo = useV2 ? logoRedV2 : logoRed;
   const whiteLogo = useV2 ? logoWhiteV2 : logoWhite;
 
@@ -27,7 +31,7 @@ export function Logo({
           alt="Logo AgenceRose"
           width={width}
           height={height}
-          className={`h-auto ${size} object-contain`}
+          className={`${useV2 && compact ? size : `h-auto ${size} object-contain`}`}
         />
       ) : (
         <>
@@ -36,7 +40,7 @@ export function Logo({
             alt="Logo AgenceRose"
             width={width}
             height={height}
-            className={`h-auto ${size} object-contain dark:hidden`}
+            className={`${useV2 && compact ? size : `h-auto ${size} object-contain`} dark:hidden`}
           />
           <img
             src={whiteLogo}
@@ -44,7 +48,7 @@ export function Logo({
             aria-hidden="true"
             width={width}
             height={height}
-            className={`hidden h-auto ${size} object-contain dark:block`}
+            className={`hidden ${useV2 && compact ? size : `h-auto ${size} object-contain`} dark:block`}
           />
         </>
       )}

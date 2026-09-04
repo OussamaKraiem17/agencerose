@@ -14,6 +14,8 @@ import {
   Bell,
   Settings,
   Newspaper,
+  BadgeCheck,
+  MessageSquare,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboard, getCurrentUser } from "@/lib/api";
@@ -56,6 +58,8 @@ const groupes: { titre: string; items: Item[] }[] = [
     items: [
       { to: "/admin/equipe", label: "Équipe interne", icon: Users },
       { to: "/admin/utilisateurs", label: "Utilisateurs de la plateforme", icon: UserCircle },
+      { to: "/admin/promoteurs", label: "Demandes Promoteur", icon: BadgeCheck },
+      { to: "/admin/messages", label: "Messagerie", icon: MessageSquare },
       { to: "/admin/clients-crm", label: "Clients CRM", icon: ContactRound },
       { to: "/admin/visites", label: "Demandes de visite", icon: CalendarCheck },
       { to: "/admin/follow-ups", label: "Relances CRM", icon: CalendarClock },
@@ -89,8 +93,19 @@ export function AdminSidebar() {
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
       <div className="flex items-center gap-2.5 px-4 py-4">
-        <img src={logoRed} alt="Logo Agence Rose" className="h-8 w-[100px] object-contain object-left dark:hidden" />
-        <img src={logoWhite} alt="" aria-hidden="true" className="hidden h-8 w-[100px] object-contain object-left dark:block" />
+        <Link to="/" className="flex items-center" aria-label="AgenceRose — accueil">
+          <img
+            src={logoRed}
+            alt="Logo Agence Rose"
+            className="h-8 w-[100px] object-contain object-left dark:hidden"
+          />
+          <img
+            src={logoWhite}
+            alt=""
+            aria-hidden="true"
+            className="hidden h-8 w-[100px] object-contain object-left dark:block"
+          />
+        </Link>
         <span className="leading-tight">
           <span className="block text-[11px] font-medium text-muted-foreground">
             Administration

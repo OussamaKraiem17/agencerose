@@ -61,6 +61,16 @@ describe("property search", () => {
     expect(serializePropertySearch(parsed)).not.toHaveProperty("maxPrice");
   });
 
+  it("parses multiple category filters", () => {
+    const parsed = parsePropertySearch({
+      transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"],
+      types: ["HOUSE", "VILLA"],
+    });
+
+    expect(parsed.transactionTypes).toEqual(["RENTAL_LONG", "RENTAL_SHORT"]);
+    expect(parsed.types).toEqual(["HOUSE", "VILLA"]);
+  });
+
   it("restores visible criteria and submits a user search", async () => {
     const onSearch = vi.fn();
     const user = userEvent.setup();
