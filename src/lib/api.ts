@@ -1951,6 +1951,14 @@ export async function createProperty(payload: PropertyDraftPayload) {
   });
 }
 
+export async function createCrmPublishedProperty(payload: PropertyDraftPayload & { reference: string }) {
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function getMyPropertyDrafts() {
   return authFetch<PropertyDraftDetails[]>(`${apiUrl}/properties/me/drafts`);
 }

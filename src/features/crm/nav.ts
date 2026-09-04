@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveX,
   Building2,
+  CirclePlus,
   CalendarCheck,
   CalendarClock,
   CheckCircle2,
@@ -57,6 +58,7 @@ export const navGroups: { titre: string; items: NavItem[] }[] = [
     titre: "Biens",
     items: [
       { label: "Tous les biens", to: path("/biens"), icon: Landmark },
+      { label: "Publier un bien", to: path("/publier-bien"), icon: CirclePlus },
       { label: "Biens archivés", to: path("/biens-archives"), icon: ArchiveX },
     ],
   },

@@ -82,6 +82,7 @@ import { Route as CrmCrmNotesRouteImport } from './routes/_crm/crm/notes'
 import { Route as CrmCrmParametresRouteImport } from './routes/_crm/crm/parametres'
 import { Route as CrmCrmPipelineRouteImport } from './routes/_crm/crm/pipeline'
 import { Route as CrmCrmProprietairesRouteImport } from './routes/_crm/crm/proprietaires'
+import { Route as CrmCrmPublierBienRouteImport } from './routes/_crm/crm/publier-bien'
 import { Route as CrmCrmRapportRouteImport } from './routes/_crm/crm/rapport'
 import { Route as CrmCrmRevenusRouteImport } from './routes/_crm/crm/revenus'
 import { Route as CrmCrmValidationAnnoncesRouteImport } from './routes/_crm/crm/validation-annonces'
@@ -451,6 +452,11 @@ const CrmCrmProprietairesRoute = CrmCrmProprietairesRouteImport.update({
   path: '/crm/proprietaires',
   getParentRoute: () => CrmRoute,
 } as any)
+const CrmCrmPublierBienRoute = CrmCrmPublierBienRouteImport.update({
+  id: '/crm/publier-bien',
+  path: '/crm/publier-bien',
+  getParentRoute: () => CrmRoute,
+} as any)
 const CrmCrmRapportRoute = CrmCrmRapportRouteImport.update({
   id: '/crm/rapport',
   path: '/crm/rapport',
@@ -540,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/crm/parametres': typeof CrmCrmParametresRoute
   '/crm/pipeline': typeof CrmCrmPipelineRoute
   '/crm/proprietaires': typeof CrmCrmProprietairesRoute
+  '/crm/publier-bien': typeof CrmCrmPublierBienRoute
   '/crm/rapport': typeof CrmCrmRapportRoute
   '/crm/revenus': typeof CrmCrmRevenusRoute
   '/crm/validation-annonces': typeof CrmCrmValidationAnnoncesRoute
@@ -615,6 +622,7 @@ export interface FileRoutesByTo {
   '/crm/parametres': typeof CrmCrmParametresRoute
   '/crm/pipeline': typeof CrmCrmPipelineRoute
   '/crm/proprietaires': typeof CrmCrmProprietairesRoute
+  '/crm/publier-bien': typeof CrmCrmPublierBienRoute
   '/crm/rapport': typeof CrmCrmRapportRoute
   '/crm/revenus': typeof CrmCrmRevenusRoute
   '/crm/validation-annonces': typeof CrmCrmValidationAnnoncesRoute
@@ -695,6 +703,7 @@ export interface FileRoutesById {
   '/_crm/crm/parametres': typeof CrmCrmParametresRoute
   '/_crm/crm/pipeline': typeof CrmCrmPipelineRoute
   '/_crm/crm/proprietaires': typeof CrmCrmProprietairesRoute
+  '/_crm/crm/publier-bien': typeof CrmCrmPublierBienRoute
   '/_crm/crm/rapport': typeof CrmCrmRapportRoute
   '/_crm/crm/revenus': typeof CrmCrmRevenusRoute
   '/_crm/crm/validation-annonces': typeof CrmCrmValidationAnnoncesRoute
@@ -772,6 +781,7 @@ export interface FileRouteTypes {
     | '/crm/parametres'
     | '/crm/pipeline'
     | '/crm/proprietaires'
+    | '/crm/publier-bien'
     | '/crm/rapport'
     | '/crm/revenus'
     | '/crm/validation-annonces'
@@ -847,6 +857,7 @@ export interface FileRouteTypes {
     | '/crm/parametres'
     | '/crm/pipeline'
     | '/crm/proprietaires'
+    | '/crm/publier-bien'
     | '/crm/rapport'
     | '/crm/revenus'
     | '/crm/validation-annonces'
@@ -926,6 +937,7 @@ export interface FileRouteTypes {
     | '/_crm/crm/parametres'
     | '/_crm/crm/pipeline'
     | '/_crm/crm/proprietaires'
+    | '/_crm/crm/publier-bien'
     | '/_crm/crm/rapport'
     | '/_crm/crm/revenus'
     | '/_crm/crm/validation-annonces'
@@ -1466,6 +1478,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrmCrmProprietairesRouteImport
       parentRoute: typeof CrmRoute
     }
+    '/_crm/crm/publier-bien': {
+      id: '/_crm/crm/publier-bien'
+      path: '/crm/publier-bien'
+      fullPath: '/crm/publier-bien'
+      preLoaderRoute: typeof CrmCrmPublierBienRouteImport
+      parentRoute: typeof CrmRoute
+    }
     '/_crm/crm/rapport': {
       id: '/_crm/crm/rapport'
       path: '/crm/rapport'
@@ -1619,6 +1638,7 @@ interface CrmRouteChildren {
   CrmCrmParametresRoute: typeof CrmCrmParametresRoute
   CrmCrmPipelineRoute: typeof CrmCrmPipelineRoute
   CrmCrmProprietairesRoute: typeof CrmCrmProprietairesRoute
+  CrmCrmPublierBienRoute: typeof CrmCrmPublierBienRoute
   CrmCrmRapportRoute: typeof CrmCrmRapportRoute
   CrmCrmRevenusRoute: typeof CrmCrmRevenusRoute
   CrmCrmValidationAnnoncesRoute: typeof CrmCrmValidationAnnoncesRoute
@@ -1646,6 +1666,7 @@ const CrmRouteChildren: CrmRouteChildren = {
   CrmCrmParametresRoute: CrmCrmParametresRoute,
   CrmCrmPipelineRoute: CrmCrmPipelineRoute,
   CrmCrmProprietairesRoute: CrmCrmProprietairesRoute,
+  CrmCrmPublierBienRoute: CrmCrmPublierBienRoute,
   CrmCrmRapportRoute: CrmCrmRapportRoute,
   CrmCrmRevenusRoute: CrmCrmRevenusRoute,
   CrmCrmValidationAnnoncesRoute: CrmCrmValidationAnnoncesRoute,
