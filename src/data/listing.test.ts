@@ -31,4 +31,30 @@ describe("getListingValidationIssues", () => {
       ]),
     );
   });
+
+  it("requires all contact details when submitting a user listing", () => {
+    const missing = getListingValidationIssues(completeDraft(), { requireContact: true });
+
+    expect(missing).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          stepId: "contact",
+          message: "Indiquez votre numéro de téléphone.",
+        }),
+        expect.objectContaining({ stepId: "contact", message: "Indiquez votre numéro WhatsApp." }),
+        expect.objectContaining({ stepId: "contact", message: "Indiquez votre adresse e-mail." }),
+      ]),
+    );
+
+    expect(
+      getListingValidationIssues(
+        completeDraft({
+          contactPhone: "+243 900 000 000",
+          contactWhatsapp: "+243 900 000 001",
+          contactEmail: "owner@example.com",
+        }),
+        { requireContact: true },
+      ),
+    ).toEqual([]);
+  });
 });

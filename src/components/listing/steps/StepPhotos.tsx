@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { FileText, FileUp, LoaderCircle, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ListingDocument } from "@/data/listing";
+import { useI18n } from "@/i18n";
 
 interface StepPhotosProps {
   photoUrls: string[];
@@ -23,6 +24,7 @@ export function StepPhotos({
   onUploadDocuments,
   onRemoveDocument,
 }: StepPhotosProps) {
+  const { t } = useI18n();
   const documentInput = useRef<HTMLInputElement>(null);
   const [uploadingDocuments, setUploadingDocuments] = useState(false);
   const [removingDocument, setRemovingDocument] = useState<string | null>(null);
@@ -40,14 +42,14 @@ export function StepPhotos({
         ].includes(file.type),
     );
     if (accepted.length !== selected.length) {
-      toast.error("Certains fichiers sont invalides ou depassent 20 Mo.");
+      toast.error(t("Certains fichiers sont invalides ou depassent 20 Mo."));
     }
     if (!accepted.length) return;
     setUploadingDocuments(true);
     try {
       await onUploadDocuments(accepted);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les documents.");
+      toast.error(error instanceof Error ? error.message : t("Impossible d'envoyer les documents"));
     } finally {
       setUploadingDocuments(false);
       if (documentInput.current) documentInput.current.value = "";
@@ -82,7 +84,7 @@ export function StepPhotos({
             ) : (
               <FileUp className="size-4" />
             )}
-            {uploadingDocuments ? "Envoi en cours..." : "Televerser un document"}
+            {uploadingDocuments ? t("Envoi en cours...") : t("Televerser un document")}
           </Button>
           {documents.length > 0 ? (
             <div className="divide-y rounded-lg border">
@@ -99,8 +101,8 @@ export function StepPhotos({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      aria-label={`Supprimer ${document.name || `le document ${index + 1}`}`}
-                      title="Supprimer le document"
+                      aria-label={`${t("Supprimer")} ${document.name || `${t("document")} ${index + 1}`}`}
+                      title={t("Supprimer le document")}
                       disabled={removing}
                       onClick={() => {
                         setRemovingDocument(key);

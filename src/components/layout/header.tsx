@@ -12,6 +12,7 @@ import {
   MessageSquare,
   Settings,
   ChevronDown,
+  Languages,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,33 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n";
+
+const NAV_LABEL_KEYS: Record<string, string> = {
+  ACHETER: "nav.buy",
+  "Maisons & villas": "nav.houses",
+  Appartements: "nav.apartments",
+  Terrains: "nav.land",
+  "Programmes neufs": "nav.newPrograms",
+  "Guide de l'achat": "nav.buyGuide",
+  LOUER: "nav.rent",
+  "Biens à louer": "nav.rentals",
+  "Meublés": "nav.furnished",
+  "Longue durée": "nav.longTerm",
+  "Bureaux & commerces": "nav.offices",
+  "Locations corporate": "nav.corporate",
+  "Guide de la location": "nav.rentGuide",
+  VENDRE: "nav.sell",
+  "Estimer mon bien": "nav.estimate",
+  "Confier mon bien": "nav.confide",
+  "Déposer une annonce": "nav.deposit",
+  "Préparer mon dossier": "nav.prepare",
+  "Nos dernières ventes": "nav.latestSales",
+  EMPRUNTER: "nav.borrow",
+  "Simuler mon financement": "nav.finance",
+  "Calculer ma capacité": "nav.capacity",
+  "Partenaires financiers": "nav.partners",
+};
 
 const NAV_SECTIONS = [
   {
@@ -75,8 +103,9 @@ const NAV_SECTIONS = [
   {
     label: "VENDRE",
     items: [
-      { label: "Confier mon bien", to: "/deposer-une-annonce" },
-      { label: "Estimer mon bien", to: "/contact" },
+      { label: "Estimer mon bien", to: "/vendre/estimation" },
+      { label: "Confier mon bien", to: "/vendre/estimation" },
+      { label: "Déposer une annonce", to: "/deposer-une-annonce" },
       { label: "Préparer mon dossier", to: "/contact" },
       { label: "Nos dernières ventes", to: "/proprietes", search: { transactionType: "SALE" } },
     ],
@@ -109,7 +138,9 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileSection, setMobileSection] = useState<string | null>(null);
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
+  const { language: siteLanguage, setLanguage, t } = useI18n();
   const navigate = useNavigate();
+  const navLabel = (label: string) => t(NAV_LABEL_KEYS[label] ?? label);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -141,7 +172,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
   const handleSignOut = () => {
     void signOut().then(() => {
-      toast.success("Vous êtes déconnecté");
+      toast.success(t("toast.signedOut"));
       void navigate({ to: "/" });
     });
   };
@@ -162,7 +193,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
 
         <nav
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex"
-          aria-label="Navigation principale"
+          aria-label={t("nav.main")}
           onMouseLeave={() => setActiveMenu(null)}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -187,7 +218,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     : "text-foreground/75 hover:bg-accent hover:text-primary",
                 )}
               >
-                {section.label}
+                {navLabel(section.label)}
                 <ChevronDown className="size-3.5 transition-transform group-aria-expanded:rotate-180" />
               </button>
 
@@ -195,7 +226,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 <div className="absolute left-1/2 top-full z-50 w-[min(88vw,21rem)] -translate-x-1/2 pt-3">
                   <div className="rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-[var(--shadow-lift)]">
                     <p className="px-3 pb-2 pt-1 text-[10px] font-bold tracking-[0.16em] text-primary">
-                      {section.label}
+                      {navLabel(section.label)}
                     </p>
                     <div className="grid gap-0.5">
                       {section.items.map((item) =>
@@ -207,7 +238,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                             onClick={() => setActiveMenu(null)}
                             className="rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
                           >
-                            {item.label}
+                            {navLabel(item.label)}
                           </Link>
                         ) : (
                           <Link
@@ -216,7 +247,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                             onClick={() => setActiveMenu(null)}
                             className="rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
                           >
-                            {item.label}
+                            {navLabel(item.label)}
                           </Link>
                         ),
                       )}
@@ -229,6 +260,21 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="iconSm" aria-label={t("nav.changeLanguage")} title={t("common.language")} className={cn(onDark && "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground")}>
+                <Languages />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-36 rounded-xl p-1">
+              {(["fr", "en"] as const).map((language) => (
+                <DropdownMenuItem key={language} className="cursor-pointer rounded-lg" onClick={() => setLanguage(language)}>
+                  <span className={cn("mr-2 text-xs font-bold", siteLanguage === language && "text-primary")}>{language.toUpperCase()}</span>
+                  {language === "fr" ? t("common.french") : t("common.english")}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ThemeToggle inverted={onDark} />
 
           {!isInternalUser ? (
@@ -237,7 +283,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 <Button
                   variant="ghost"
                   size="iconSm"
-                  aria-label="Notifications"
+                  aria-label={t("nav.notifications")}
                   className={cn(
                     "relative hidden sm:inline-flex",
                     onDark &&
@@ -250,7 +296,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
                 <DropdownMenuLabel className="px-3 py-2 text-sm font-bold">
-                  Activité récente
+                  {t("nav.recentActivity")}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {NOTIFICATIONS.map((n) => (
@@ -295,7 +341,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               onClick={goToWorkspace}
             >
               <Building2 />
-              {isAdmin ? "Administration" : user.isInternal ? "CRM" : "Agence"}
+              {isAdmin ? t("nav.administration") : user.isInternal ? t("nav.crm") : t("nav.agency")}
             </Button>
           ) : null}
 
@@ -308,7 +354,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                 onClick={handleSignOut}
               >
                 <LogOut />
-                Déconnexion
+                {t("nav.logout")}
               </Button>
             ) : (
               <DropdownMenu>
@@ -318,7 +364,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       "ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors",
                       onDark ? "hover:bg-ink-foreground/15" : "hover:bg-accent",
                     )}
-                    aria-label="Menu du compte"
+                    aria-label={t("nav.menu")}
                   >
                     <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                       {user.initials}
@@ -340,12 +386,12 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   {[
-                    { icon: User, label: "Profil", to: "/profil" },
-                    { icon: Building2, label: "Mes annonces", to: "/mes-annonces" },
-                    { icon: Heart, label: "Favoris", to: "/favoris" },
-                    { icon: CalendarCheck, label: "Réservations", to: "/reservations" },
-                    { icon: MessageSquare, label: "Messages", to: "/messages" },
-                    { icon: Settings, label: "Paramètres", to: "/parametres" },
+                    { icon: User, label: t("nav.profile"), to: "/profil" },
+                    { icon: Building2, label: t("nav.myListings"), to: "/mes-annonces" },
+                    { icon: Heart, label: t("nav.favorites"), to: "/favoris" },
+                    { icon: CalendarCheck, label: t("nav.reservations"), to: "/reservations" },
+                    { icon: MessageSquare, label: t("nav.messages"), to: "/messages" },
+                    { icon: Settings, label: t("nav.settings"), to: "/parametres" },
                   ]
                     .filter(({ to }) => (user.isAgencyMember ? to === "/parametres" : true))
                     .map(({ icon: Icon, label, to }) => (
@@ -366,7 +412,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     className="cursor-pointer gap-2.5 rounded-xl px-3 py-2 text-sm text-primary"
                   >
                     <LogOut className="size-4" />
-                    Déconnexion
+                    {t("nav.logout")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -382,14 +428,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
                 )}
               >
-                Connexion
+                {t("nav.login")}
               </Button>
               <Button
                 variant={onDark ? "onDark" : "outline"}
                 size="sm"
                 onClick={() => openAuth("register")}
               >
-                Inscription
+                {t("nav.register")}
               </Button>
             </div>
           )}
@@ -397,7 +443,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
           {!isInternalUser ? (
             <Button size="sm" className="ml-1 hidden lg:inline-flex" onClick={goToDeposit}>
               <Plus />
-              Déposer une annonce
+              {t("nav.depositShort")}
             </Button>
           ) : null}
 
@@ -406,7 +452,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <Button
                 variant="ghost"
                 size="iconSm"
-                aria-label="Ouvrir le menu"
+                aria-label={t("nav.menu")}
                 className={cn(
                   "xl:hidden",
                   onDark &&
@@ -417,7 +463,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-[88vw] max-w-sm border-l p-0">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SheetTitle className="sr-only">{t("nav.menu")}</SheetTitle>
               <div className="flex h-full flex-col">
                 <div className="border-b border-border p-5">
                   <Link
@@ -429,7 +475,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     <Logo compact version="v2" />
                   </Link>
                 </div>
-                <nav className="flex-1 overflow-y-auto p-3" aria-label="Navigation mobile">
+                <nav className="flex-1 overflow-y-auto p-3" aria-label={t("nav.mobile")}>
                   {NAV_SECTIONS.map((section) => (
                     <div key={section.label} className="border-b border-border/70 last:border-b-0">
                       <button
@@ -442,7 +488,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                         }
                         className="group flex w-full items-center justify-between rounded-xl px-4 py-3.5 text-left text-sm font-bold tracking-[0.08em] transition-colors hover:bg-accent hover:text-primary"
                       >
-                        {section.label}
+                        {navLabel(section.label)}
                         <ChevronDown className="size-4 transition-transform group-aria-expanded:rotate-180" />
                       </button>
                       {mobileSection === section.label ? (
@@ -459,7 +505,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                                 }}
                                 className="rounded-lg px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
                               >
-                                {item.label}
+                                {navLabel(item.label)}
                               </Link>
                             ) : (
                               <Link
@@ -471,7 +517,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                                 }}
                                 className="rounded-lg px-4 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
                               >
-                                {item.label}
+                                {navLabel(item.label)}
                               </Link>
                             ),
                           )}
@@ -491,7 +537,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                           openAuth("login");
                         }}
                       >
-                        Connexion
+                        {t("nav.login")}
                       </Button>
                       <Button
                         variant="soft"
@@ -501,7 +547,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                           openAuth("register");
                         }}
                       >
-                        Créer un compte
+                        {t("nav.createAccount")}
                       </Button>
                     </>
                   ) : null}
@@ -515,7 +561,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       }}
                     >
                       <Building2 />
-                      {isAdmin ? "Administration" : user.isInternal ? "CRM" : "Agence"}
+                      {isAdmin ? t("nav.administration") : user.isInternal ? t("nav.crm") : t("nav.agency")}
                     </Button>
                   ) : null}
                   {isInternalUser ? (
@@ -528,7 +574,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       }}
                     >
                       <LogOut />
-                      Déconnexion
+                      {t("nav.logout")}
                     </Button>
                   ) : (
                     <Button
@@ -539,7 +585,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       }}
                     >
                       <Plus />
-                      Déposer une annonce
+                      {t("nav.depositShort")}
                     </Button>
                   )}
                 </div>

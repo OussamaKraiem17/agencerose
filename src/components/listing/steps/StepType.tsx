@@ -4,6 +4,7 @@ import { SectionCard } from "@/components/listing/SectionCard";
 import { PropertyTypeCard } from "@/components/listing/PropertyTypeCard";
 import { PROPERTY_TYPES, TRANSACTIONS, type ListingDraft } from "@/data/listing";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 interface StepTypeProps {
   transaction: ListingDraft["transaction"];
@@ -12,6 +13,7 @@ interface StepTypeProps {
 }
 
 export function StepType({ transaction, propertyType, onChange }: StepTypeProps) {
+  const { t } = useI18n();
   return (
     <div>
       <SectionCard title="Type de transaction" hint="Vous vendez ou vous louez ce bien ?">
@@ -32,12 +34,24 @@ export function StepType({ transaction, propertyType, onChange }: StepTypeProps)
                     : "border-border hover:border-primary/40 hover:shadow-md",
                 )}
               >
-                <span className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2", selected ? "border-primary-foreground" : "border-muted-foreground/40")}>
+                <span
+                  className={cn(
+                    "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2",
+                    selected ? "border-primary-foreground" : "border-muted-foreground/40",
+                  )}
+                >
                   {selected && <Check className="h-3.5 w-3.5" />}
                 </span>
                 <span>
-                  <span className="block text-base font-semibold">{item.label}</span>
-                  <span className={cn("block text-sm", selected ? "text-primary-foreground/80" : "text-muted-foreground")}>{item.hint}</span>
+                  <span className="block text-base font-semibold">{t(item.label)}</span>
+                  <span
+                    className={cn(
+                      "block text-sm",
+                      selected ? "text-primary-foreground/80" : "text-muted-foreground",
+                    )}
+                  >
+                    {t(item.hint)}
+                  </span>
                 </span>
               </motion.button>
             );

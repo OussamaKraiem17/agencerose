@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { Check } from "lucide-react";
 import type { StepDefinition } from "@/data/listing";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 interface StepSidebarProps {
   steps: StepDefinition[];
@@ -10,13 +11,14 @@ interface StepSidebarProps {
 }
 
 export function StepSidebar({ steps, current, onSelect }: StepSidebarProps) {
+  const { t } = useI18n();
   const progress = ((current + 1) / steps.length) * 100;
 
   return (
     <>
       <aside className="hidden lg:block">
         <div className="sticky top-24">
-          <h2 className="mb-8 text-xl font-bold tracking-tight">Étapes de création</h2>
+          <h2 className="mb-8 text-xl font-bold tracking-tight">{t("Étapes de création")}</h2>
           <nav className="flex flex-col">
             {steps.map((step, i) => (
               <button key={step.id} type="button" onClick={() => onSelect(i)} className="text-left">
@@ -28,7 +30,7 @@ export function StepSidebar({ steps, current, onSelect }: StepSidebarProps) {
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {step.label}
+                  {t(step.label)}
                 </span>
               </button>
             ))}
@@ -38,9 +40,9 @@ export function StepSidebar({ steps, current, onSelect }: StepSidebarProps) {
 
       <div className="sticky top-0 z-30 -mx-4 mb-6 border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-sm font-semibold">{steps[current]?.label}</p>
+          <p className="text-sm font-semibold">{steps[current] ? t(steps[current].label) : ""}</p>
           <p className="text-xs text-muted-foreground">
-            Étape {current + 1} / {steps.length}
+            {t("Étape")} {current + 1} / {steps.length}
           </p>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
@@ -65,7 +67,7 @@ export function StepSidebar({ steps, current, onSelect }: StepSidebarProps) {
                     : "border-border bg-card text-muted-foreground",
               )}
             >
-              {step.label}
+              {t(step.label)}
             </button>
           ))}
         </div>

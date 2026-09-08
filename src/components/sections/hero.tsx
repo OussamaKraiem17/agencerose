@@ -5,12 +5,14 @@ import heroImage from "@/assets/hero.jpg";
 import { SearchBar } from "@/components/search/search-bar";
 import { searchProperties } from "@/lib/api";
 import type { SearchPropertiesParams } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams) => void }) {
+  const { language, t } = useI18n();
   const { data } = useQuery({
-    queryKey: ["verified-properties-count"],
+    queryKey: ["verified-properties-count", language],
     queryFn: () => searchProperties({ page: 1, limit: 1, isVerified: true }),
     staleTime: 1000 * 60 * 5,
     retry: false,
@@ -38,7 +40,7 @@ export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams)
           className="inline-flex w-fit items-center gap-2 rounded-full border border-ink-foreground/20 bg-ink-foreground/10 px-3.5 py-1.5 text-xs font-semibold text-ink-foreground backdrop-blur-md"
         >
           <BadgeCheck className="size-3.5 text-primary" />
-          {verifiedCount ?? "..."} annonces vérifiées en RDC
+          {verifiedCount ?? "..."} {t("home.verifiedListings")}
         </motion.span>
 
         <motion.h1
@@ -47,7 +49,7 @@ export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams)
           transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
           className="mt-6 max-w-3xl text-4xl font-extrabold leading-[1.05] text-ink-foreground sm:text-6xl lg:text-[4.25rem]"
         >
-          Votre futur logement commence ici
+          {t("home.heroTitle")}
         </motion.h1>
 
         <motion.p
@@ -56,7 +58,7 @@ export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams)
           transition={{ duration: 0.7, delay: 0.16, ease: EASE }}
           className="mt-5 max-w-xl text-base leading-relaxed text-ink-foreground/80 sm:text-lg"
         >
-          Commencez votre prochain chapitre dans un endroit fait pour vous
+          {t("home.heroBody")}
         </motion.p>
 
         <div className="mt-10">
@@ -70,7 +72,7 @@ export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams)
           transition={{ delay: 1 }}
           className="mx-auto mt-14 hidden w-fit items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ink-foreground/70 transition-colors hover:text-ink-foreground lg:flex"
         >
-          Découvrir les annonces
+          {t("home.discoverListings")}
           <ChevronDown className="size-4 animate-bounce" />
         </motion.a>
       </div>

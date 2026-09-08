@@ -3,6 +3,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 interface InputCardProps {
   label: string;
@@ -12,6 +13,7 @@ interface InputCardProps {
   className?: string;
   defaultValue?: string;
   value?: string | number;
+  required?: boolean;
   onChange?: ChangeEventHandler<HTMLInputElement>;
 }
 
@@ -23,21 +25,30 @@ export function InputCard({
   className,
   defaultValue,
   value,
+  required,
   onChange,
 }: InputCardProps) {
+  const { t } = useI18n();
   const id = label.toLowerCase().replace(/\s+/g, "-");
   return (
     <div className={cn("space-y-2", className)}>
       <Label htmlFor={id} className="text-sm font-medium text-foreground/80">
-        {label}
+        {t(label)}
+        {required ? (
+          <span className="text-destructive" aria-hidden="true">
+            {" "}
+            *
+          </span>
+        ) : null}
       </Label>
       <div className="relative">
         <Input
           id={id}
           type={type}
-          placeholder={placeholder}
+          placeholder={placeholder ? t(placeholder) : undefined}
           defaultValue={defaultValue}
           value={value}
+          required={required}
           onChange={onChange}
           className="h-12 rounded-xl border-border bg-card pr-14 shadow-sm transition-shadow focus-visible:shadow-md"
         />
@@ -60,15 +71,23 @@ interface SwitchCardProps {
   onCheckedChange?: (checked: boolean) => void;
 }
 
-export function SwitchCard({ label, description, icon, defaultChecked, checked, onCheckedChange }: SwitchCardProps) {
+export function SwitchCard({
+  label,
+  description,
+  icon,
+  defaultChecked,
+  checked,
+  onCheckedChange,
+}: SwitchCardProps) {
+  const { t } = useI18n();
   return (
     <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3.5 shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
       <span className="flex items-center gap-3">
         {icon && <span className="text-muted-foreground">{icon}</span>}
         <span>
-          <span className="block text-sm font-medium">{label}</span>
+          <span className="block text-sm font-medium">{t(label)}</span>
           {description && (
-            <span className="block text-xs text-muted-foreground">{description}</span>
+            <span className="block text-xs text-muted-foreground">{t(description)}</span>
           )}
         </span>
       </span>

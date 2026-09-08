@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/context/app-context";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useI18n } from "@/i18n";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "pk.test-agence-rose-mapbox-token";
 const KINSHASA: [number, number] = [15.3092, -4.325];
@@ -59,6 +60,7 @@ export function PropertyMap({
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
   const { isFavorite, toggleFavorite, requireAuth } = useApp();
+  const { language, t } = useI18n();
   const validProperties = useMemo(() => properties.filter(Boolean), [properties]);
   const fallbackCenter = useMemo<[number, number]>(
     () => (validProperties[0] ? coordinates(validProperties[0], 0) : KINSHASA),
@@ -71,7 +73,7 @@ export function PropertyMap({
       .then(({ default: mapboxgl }) => {
         if (cancelled || !mapNode.current || mapRef.current) return;
         if (!MAPBOX_TOKEN || MAPBOX_TOKEN.startsWith("pk.test-") || !mapboxgl.supported()) {
-          setMapError("Mapbox n'est pas disponible dans ce navigateur.");
+          setMapError(t("map.unavailable"));
           return;
         }
         mapboxgl.accessToken = MAPBOX_TOKEN;
@@ -105,15 +107,13 @@ export function PropertyMap({
         );
         map.on("error", (event: any) => {
           if (event?.error?.status === 401 || /token/i.test(event?.error?.message ?? "")) {
-            setMapError(
-              "Token Mapbox invalide. Configurez VITE_MAPBOX_TOKEN pour afficher la carte.",
-            );
+            setMapError(t("map.invalidToken"));
           }
         });
         mapRef.current = map;
         (map as any).__resizeObserver = resizeObserver;
       })
-      .catch(() => setMapError("Mapbox n'a pas pu être chargé."));
+      .catch(() => setMapError(t("map.loadFailed")));
     return () => {
       cancelled = true;
       markersRef.current.forEach((marker) => marker.remove());
@@ -123,7 +123,7 @@ export function PropertyMap({
       mapRef.current = null;
       setMapReady(false);
     };
-  }, []);
+  }, [t, theme]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -143,10 +143,12 @@ export function PropertyMap({
         el.type = "button";
         el.className =
           "rounded-full border border-white bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg transition-transform hover:scale-105";
-        el.textContent = formatPrice(property.price, property.transaction).replace(" /mois", "");
+        el.textContent = formatPrice(property.price, property.transaction, language)
+          .replace(" /mois", "")
+          .replace(" /month", "");
         el.setAttribute(
           "aria-label",
-          `${property.title} — ${formatPrice(property.price, property.transaction)}`,
+          `${property.title} — ${formatPrice(property.price, property.transaction, language)}`,
         );
         el.addEventListener("mouseenter", () => onHoverProperty?.(property.id));
         el.addEventListener("mouseleave", () => onHoverProperty?.(null));
@@ -170,7 +172,7 @@ export function PropertyMap({
     return () => {
       cancelled = true;
     };
-  }, [mapReady, validProperties, onHoverProperty]);
+  }, [language, mapReady, validProperties, onHoverProperty]);
 
   useEffect(() => {
     if (activeId) {
@@ -212,11 +214,11 @@ export function PropertyMap({
         className,
       )}
       role="region"
-      aria-label="Carte des biens disponibles"
+      aria-label={t("map.availableProperties")}
     >
       <img
         src={staticMapUrl(fallbackCenter, validProperties.length === 1 ? 13 : 11)}
-        alt="Carte des biens disponibles à Kinshasa"
+        alt={t("map.availablePropertiesKinshasa")}
         className="absolute inset-0 size-full object-cover"
       />
       <div ref={mapNode} className="absolute inset-0 size-full" />
@@ -242,7 +244,7 @@ export function PropertyMap({
               />
               <button
                 type="button"
-                aria-label="Fermer la fiche"
+                aria-label={t("map.closeDetails")}
                 onClick={() => setSelected(null)}
                 className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-surface/90 text-sm font-bold"
               >
@@ -250,11 +252,11 @@ export function PropertyMap({
               </button>
               <button
                 type="button"
-                aria-label="Ajouter aux favoris"
+                aria-label={t("property.addFavorite")}
                 onClick={() =>
                   requireAuth(() => {
                     toggleFavorite(selected.id);
-                    toast.success("Favoris mis à jour");
+                    toast.success(t("property.favoriteUpdated"));
                   })
                 }
                 className="absolute left-2 top-2 grid size-8 place-items-center rounded-full bg-surface/90"
@@ -266,7 +268,7 @@ export function PropertyMap({
             </div>
             <div className="p-4">
               <p className="font-display text-lg font-extrabold">
-                {formatPrice(selected.price, selected.transaction)}
+                {formatPrice(selected.price, selected.transaction, language)}
               </p>
               <p className="mt-0.5 line-clamp-1 text-sm font-semibold">{selected.title}</p>
               <div className="mt-2 flex items-center gap-4 text-xs font-semibold text-muted-foreground">
@@ -275,7 +277,7 @@ export function PropertyMap({
                 </span>
                 {selected.rooms > 0 && (
                   <span className="flex items-center gap-1.5">
-                    <BedDouble className="size-3.5" /> {selected.rooms} pièces
+                    <BedDouble className="size-3.5" /> {selected.rooms} {t("map.rooms")}
                   </span>
                 )}
               </div>
@@ -287,7 +289,7 @@ export function PropertyMap({
                   setSelected(null);
                 }}
               >
-                Ouvrir l'annonce
+                {t("property.openListing")}
               </Button>
             </div>
           </motion.div>
@@ -296,7 +298,7 @@ export function PropertyMap({
       <div className="absolute right-3 top-3 z-30 flex flex-col gap-2">
         <button
           type="button"
-          aria-label="Recentrer sur les résultats"
+          aria-label={t("map.recenter")}
           onClick={recenter}
           className="grid size-9 place-items-center rounded-xl bg-surface shadow-[var(--shadow-soft)] hover:text-primary"
         >
@@ -304,7 +306,7 @@ export function PropertyMap({
         </button>
         <button
           type="button"
-          aria-label="Passer la carte en mode sombre"
+          aria-label={t("map.darkMode")}
           onClick={() => setTheme((value) => (value === "light" ? "dark" : "light"))}
           className="grid size-9 place-items-center rounded-xl bg-surface shadow-[var(--shadow-soft)] hover:text-primary"
         >
@@ -312,7 +314,7 @@ export function PropertyMap({
         </button>
         <button
           type="button"
-          aria-label={fullscreen ? "Quitter le plein écran" : "Afficher en plein écran"}
+          aria-label={fullscreen ? t("map.exitFullscreen") : t("map.fullscreen")}
           onClick={() => setFullscreen((value) => !value)}
           className="grid size-9 place-items-center rounded-xl bg-surface shadow-[var(--shadow-soft)] hover:text-primary"
         >
@@ -320,7 +322,7 @@ export function PropertyMap({
         </button>
       </div>
       <div className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-full bg-surface/85 px-3 py-1 text-[10px] font-semibold text-muted-foreground backdrop-blur-md">
-        {properties.length} biens sur la carte
+        {properties.length} {t("home.propertiesOnMap")}
       </div>
     </div>
   );
@@ -391,37 +393,42 @@ export function MapboxLocationPreview({ value, onChange, className }: MapboxLoca
     let map: any;
     let resizeObserver: ResizeObserver | undefined;
     let cancelled = false;
-    void import("mapbox-gl").then(({ default: mapboxgl }) => {
-      if (
-        cancelled ||
-        !node.current ||
-        !MAPBOX_TOKEN ||
-        MAPBOX_TOKEN.startsWith("pk.test-") ||
-        !mapboxgl.supported()
-      ) return;
-      mapboxgl.accessToken = MAPBOX_TOKEN;
-      map = new mapboxgl.Map({
-        container: node.current,
-        style: "mapbox://styles/mapbox/streets-v12",
-        center: KINSHASA,
-        zoom: 11,
-      });
-      const resizeMap = () => map.resize();
-      resizeObserver = new ResizeObserver(resizeMap);
-      resizeObserver.observe(node.current);
-      map.once("load", () => {
-        if (cancelled) return;
-        mapLoaded.current = true;
-        resizeMap();
-        requestAnimationFrame(resizeMap);
-        const { longitude, latitude } = locationRef.current;
-        if (Number.isFinite(longitude) && Number.isFinite(latitude)) {
-          moveTo(longitude!, latitude!);
-        }
-      });
-      markerRef.current = new mapboxgl.Marker({ color: "#d946ef" }).setLngLat(KINSHASA).addTo(map);
-      mapRef.current = map;
-    }).catch(() => undefined);
+    void import("mapbox-gl")
+      .then(({ default: mapboxgl }) => {
+        if (
+          cancelled ||
+          !node.current ||
+          !MAPBOX_TOKEN ||
+          MAPBOX_TOKEN.startsWith("pk.test-") ||
+          !mapboxgl.supported()
+        )
+          return;
+        mapboxgl.accessToken = MAPBOX_TOKEN;
+        map = new mapboxgl.Map({
+          container: node.current,
+          style: "mapbox://styles/mapbox/streets-v12",
+          center: KINSHASA,
+          zoom: 11,
+        });
+        const resizeMap = () => map.resize();
+        resizeObserver = new ResizeObserver(resizeMap);
+        resizeObserver.observe(node.current);
+        map.once("load", () => {
+          if (cancelled) return;
+          mapLoaded.current = true;
+          resizeMap();
+          requestAnimationFrame(resizeMap);
+          const { longitude, latitude } = locationRef.current;
+          if (Number.isFinite(longitude) && Number.isFinite(latitude)) {
+            moveTo(longitude!, latitude!);
+          }
+        });
+        markerRef.current = new mapboxgl.Marker({ color: "#d946ef" })
+          .setLngLat(KINSHASA)
+          .addTo(map);
+        mapRef.current = map;
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
       mapLoaded.current = false;
@@ -456,7 +463,9 @@ export function MapboxLocationPreview({ value, onChange, className }: MapboxLoca
     const timer = window.setTimeout(() => {
       const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(addressQuery)}.json?access_token=${encodeURIComponent(MAPBOX_TOKEN)}&country=cd&proximity=${KINSHASA[0]},${KINSHASA[1]}&limit=1&language=fr`;
       void fetch(url, { signal: controller.signal })
-        .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Geocoding failed"))))
+        .then((response) =>
+          response.ok ? response.json() : Promise.reject(new Error("Geocoding failed")),
+        )
         .then((data) => {
           const [longitude, latitude] = data.features?.[0]?.center ?? [];
           if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
@@ -484,7 +493,9 @@ export function MapboxLocationPreview({ value, onChange, className }: MapboxLoca
     setLocationStatus("Recherche de l'adresse...");
     const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?access_token=${encodeURIComponent(MAPBOX_TOKEN)}&language=fr&types=address,neighborhood,district,locality,place,region`;
     void fetch(url)
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("Reverse geocoding failed"))))
+      .then((response) =>
+        response.ok ? response.json() : Promise.reject(new Error("Reverse geocoding failed")),
+      )
       .then((data) => {
         const feature = data.features?.[0];
         onChangeRef.current(
@@ -502,7 +513,10 @@ export function MapboxLocationPreview({ value, onChange, className }: MapboxLoca
 
   return (
     <div
-      className={cn("relative h-64 overflow-hidden rounded-2xl border border-border bg-muted", className)}
+      className={cn(
+        "relative h-64 overflow-hidden rounded-2xl border border-border bg-muted",
+        className,
+      )}
       aria-label="Carte Mapbox de la localisation approximative"
     >
       <img

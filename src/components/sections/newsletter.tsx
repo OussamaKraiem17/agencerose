@@ -3,8 +3,10 @@ import { Apple, ArrowRight, BellRing, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/i18n";
 
 export function Newsletter() {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -12,12 +14,12 @@ export function Newsletter() {
     e.preventDefault();
     const value = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) || value.length > 255) {
-      setError("Entrez une adresse e-mail valide.");
+      setError(t("newsletter.invalid"));
       return;
     }
     setError(null);
     setEmail("");
-    toast.success("Alerte créée : vous recevrez les nouveaux biens chaque matin.");
+    toast.success(t("newsletter.created"));
   };
 
   return (
@@ -30,11 +32,10 @@ export function Newsletter() {
               <BellRing className="size-5" />
             </span>
             <h2 className="mt-6 max-w-md text-3xl font-extrabold leading-tight">
-              Ne manquez plus jamais le bon bien
+              {t("newsletter.title")}
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-foreground/65">
-              Recevez chaque matin les nouvelles annonces correspondant à vos critères, avant leur
-              diffusion publique.
+              {t("newsletter.body")}
             </p>
             <form
               onSubmit={submit}
@@ -43,7 +44,7 @@ export function Newsletter() {
             >
               <div className="min-w-0 flex-1">
                 <label htmlFor="newsletter-email" className="sr-only">
-                  Adresse e-mail
+                  {t("newsletter.email")}
                 </label>
                 <Input
                   id="newsletter-email"
@@ -59,7 +60,7 @@ export function Newsletter() {
                 />
               </div>
               <Button type="submit" size="lg" className="shrink-0">
-                Créer l'alerte <ArrowRight />
+                {t("newsletter.submit")} <ArrowRight />
               </Button>
             </form>
             {error ? (
@@ -74,20 +75,19 @@ export function Newsletter() {
               <Smartphone className="size-5" />
             </span>
             <h2 className="mt-6 text-2xl font-extrabold leading-tight">
-              L'application mobile, partout avec vous
+              {t("newsletter.appTitle")}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Visites en réalité augmentée, notifications instantanées et messagerie directe avec
-              les agences.
+              {t("newsletter.appBody")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button variant="ink" size="lg" onClick={() => toast("Bientôt disponible sur iOS")}>
+              <Button variant="ink" size="lg" onClick={() => toast(t("newsletter.iosSoon"))}>
                 <Apple /> App Store
               </Button>
               <Button
                 variant="outline"
                 size="lg"
-                onClick={() => toast("Bientôt disponible sur Android")}
+                onClick={() => toast(t("newsletter.androidSoon"))}
               >
                 <Smartphone /> Google Play
               </Button>

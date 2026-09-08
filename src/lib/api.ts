@@ -12,6 +12,18 @@ export const apiUrl = resolveApiUrl(
   typeof window === "undefined" ? undefined : window.location,
 );
 
+export type SiteLanguage = "fr" | "en";
+const SITE_LANGUAGE_KEY = "agence-rose:language";
+
+export function getSiteLanguage(): SiteLanguage {
+  if (typeof window === "undefined") return "fr";
+  return window.localStorage.getItem(SITE_LANGUAGE_KEY) === "en" ? "en" : "fr";
+}
+
+export function setSiteLanguage(language: SiteLanguage) {
+  if (typeof window !== "undefined") window.localStorage.setItem(SITE_LANGUAGE_KEY, language);
+}
+
 export type PropertyType =
   | "Appartement"
   | "Maison"
@@ -77,6 +89,7 @@ export interface Property {
 }
 
 export interface SearchPropertiesParams {
+  language?: "fr" | "en";
   page?: number;
   limit?: number;
   query?: string;
@@ -288,7 +301,8 @@ export async function searchProperties(
 ): Promise<SearchPropertiesResult> {
   const url = new URL(`${apiUrl}/properties`);
 
-  Object.entries(params).forEach(([key, value]) => {
+  const queryParams = { language: getSiteLanguage(), ...params };
+  Object.entries(queryParams).forEach(([key, value]) => {
     if (value === undefined || value === null) return;
     if (Array.isArray(value)) {
       value.forEach((item) => url.searchParams.append(key, String(item)));
@@ -312,6 +326,47 @@ export async function searchProperties(
     ...json,
     items: Array.isArray(json.items) ? json.items.map(normalizeProperty) : [],
   };
+}
+
+export type EstimationRequestDetails = {
+  propertyType: string;
+  transactionType: string;
+  address: string;
+  city: string;
+  commune?: string;
+  neighborhood?: string;
+  surfaceArea: number;
+  landArea?: number;
+  bedrooms?: number;
+  bathrooms?: number;
+  rooms?: number;
+  yearBuilt?: number;
+  condition: string;
+  occupancy: string;
+  amenities: string[];
+  description?: string;
+  desiredPrice?: number;
+  currency: "USD" | "CDF";
+};
+
+export function submitEstimationRequest(payload: {
+  fullName: string;
+  email: string;
+  phone: string;
+  details: EstimationRequestDetails;
+  images?: File[];
+}) {
+  const form = new FormData();
+  form.append("fullName", payload.fullName);
+  form.append("email", payload.email);
+  form.append("phone", payload.phone);
+  form.append("details", JSON.stringify(payload.details));
+  for (const image of (payload.images ?? []).slice(0, 5)) form.append("images", image);
+  return apiFetch(`${apiUrl}/estimation-requests`, {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      body: form,
+    }).then((response) => parseApiResponse<{ id: string; status: string }>(response));
 }
 
 const LEGACY_ACCESS_TOKEN_KEY = "immo-rose:accessToken";
@@ -354,6 +409,15 @@ export function clearAuthSession() {
 }
 
 async function parseApiResponse<T>(response: Response): Promise<T> {
+  if (
+    !response ||
+    typeof response !== "object" ||
+    !response.headers ||
+    typeof response.headers.get !== "function" ||
+    typeof response.text !== "function"
+  ) {
+    throw new Error("API returned an invalid response");
+  }
   const contentType = response.headers.get("content-type") || "";
   const text = await response.text();
 
@@ -2017,8 +2081,10 @@ export async function getMyPropertyListings() {
   return authFetch<MyPropertyListing[]>(`${apiUrl}/properties/me/listings`);
 }
 
-export async function getPropertyById(propertyId: string) {
-  return authFetch<PropertyDraftDetails>(`${apiUrl}/properties/${propertyId}`);
+export async function getPropertyById(propertyId: string, language?: "fr" | "en") {
+  const url = new URL(`${apiUrl}/properties/${propertyId}`);
+  url.searchParams.set("language", language ?? getSiteLanguage());
+  return authFetch<PropertyDraftDetails>(url.toString());
 }
 
 export async function updateProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
@@ -2527,6 +2593,70 @@ export type AdminAgencyRecord = {
 
 export function getAdminAgencies() {
   return authFetch<AdminAgencyRecord[]>(`${apiUrl}/admin/agencies`);
+}
+
+export type EstimationRequestStatus = "NEW" | "IN_REVIEW" | "CONTACTED" | "COMPLETED" | "ARCHIVED";
+export type AdminEstimationRequest = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  details: EstimationRequestDetails;
+  images: Array<{ key: string; url: string; originalName?: string; size?: number; mimeType?: string }>;
+  status: EstimationRequestStatus;
+  adminNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user?: { id: string; firstName: string; lastName: string; email?: string | null } | null;
+  assignedTo?: { id: string; firstName: string; lastName: string; email?: string | null; internalRole?: string | null } | null;
+};
+
+export function getAdminEstimationRequests(status?: EstimationRequestStatus) {
+  const url = new URL(`${apiUrl}/estimation-requests/admin`);
+  if (status) url.searchParams.set("status", status);
+  return authFetch<{ items: AdminEstimationRequest[]; total: number; pending: number }>(url.toString());
+}
+
+export function getCrmEstimationRequests(status?: EstimationRequestStatus) {
+  const url = new URL(`${apiUrl}/estimation-requests/crm`);
+  if (status) url.searchParams.set("status", status);
+  return authFetch<{ items: AdminEstimationRequest[]; total: number }>(url.toString());
+}
+
+export function updateCrmEstimationRequest(
+  id: string,
+  payload: { status?: EstimationRequestStatus; adminNotes?: string | null },
+) {
+  return authFetch<AdminEstimationRequest>(`${apiUrl}/estimation-requests/crm/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getAdminEstimationAssignees() {
+  return authFetch<Array<{ id: string; firstName: string; lastName: string; email?: string | null; internalRole?: string | null }>>(
+    `${apiUrl}/estimation-requests/admin/assignees`,
+  );
+}
+
+export function updateAdminEstimationRequest(
+  id: string,
+  payload: { status?: EstimationRequestStatus; assignedToId?: string | null; adminNotes?: string | null },
+) {
+  return authFetch<AdminEstimationRequest>(`${apiUrl}/estimation-requests/admin/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function sendAdminEstimationMessage(id: string, content: string) {
+  return authFetch(`${apiUrl}/estimation-requests/admin/${id}/message`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  });
 }
 
 export type CreateAdminAgencyPayload = {

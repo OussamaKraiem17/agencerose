@@ -6,29 +6,39 @@ import { PropertyCard, PropertyCardSkeleton } from "@/components/property/proper
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 const FILTERS = ["Tous", "Vente", "Location", "Nouveautés", "Vérifiés"] as const;
 const PAGE = 6;
+const FILTER_KEYS: Record<string, string> = {
+  Tous: "listings.all",
+  Vente: "listings.sale",
+  Location: "listings.rent",
+  Nouveautés: "listings.new",
+  Vérifiés: "listings.verified",
+};
 
 const PropertyMap = lazy(() =>
   import("@/components/map/property-map").then((module) => ({ default: module.PropertyMap })),
 );
 
 function MapPlaceholder() {
+  const { t } = useI18n();
   return (
     <div className="grid h-[26rem] place-items-center rounded-2xl border border-border bg-muted/45 text-center lg:h-full">
       <div>
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-primary-soft text-primary">
           <MapPin className="size-5" />
         </span>
-        <p className="mt-3 text-sm font-semibold">Carte interactive</p>
-        <p className="mt-1 text-xs text-muted-foreground">Chargement...</p>
+        <p className="mt-3 text-sm font-semibold">{t("listings.map")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("properties.loading")}</p>
       </div>
     </div>
   );
 }
 
 export function Listings({ searchParams }: { searchParams: SearchPropertiesParams }) {
+  const { language, t } = useI18n();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("Tous");
   const [visible, setVisible] = useState(PAGE);
   const [loading, setLoading] = useState(false);
@@ -39,14 +49,14 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
   const { setPreviewProperty } = useApp();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["properties", searchParams],
+    queryKey: ["properties", language, searchParams],
     queryFn: () => searchProperties(searchParams),
     keepPreviousData: true,
     staleTime: 1000 * 60,
     retry: false,
   });
 
-  const items = data?.items ?? [];
+  const items = useMemo(() => data?.items ?? [], [data?.items]);
 
   const filtered = useMemo(() => {
     switch (filter) {
@@ -108,11 +118,10 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
       <div className="section-shell">
         <div className="mb-8 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div className="min-w-0">
-            <p className="eyebrow mb-3">Carte interactive</p>
-            <h2 className="text-3xl font-extrabold sm:text-4xl">Explorez bien par bien</h2>
+            <p className="eyebrow mb-3">{t("listings.map")}</p>
+            <h2 className="text-3xl font-extrabold sm:text-4xl">{t("listings.explore")}</h2>
             <p className="mt-3 max-w-xl text-base text-muted-foreground">
-              La liste et la carte sont synchronisées : survolez une annonce pour la localiser,
-              cliquez sur un repère pour ouvrir la fiche.
+              {t("home.listingsSync")}
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -128,7 +137,7 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
                     : "border-border bg-surface hover:-translate-y-0.5 hover:border-primary hover:text-primary",
                 )}
               >
-                {f}
+                {t(FILTER_KEYS[f] ?? f)}
               </button>
             ))}
           </div>
@@ -145,27 +154,24 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
             ) : error ? (
               <div className="grid place-items-center rounded-2xl border border-destructive/30 bg-destructive/5 p-12 text-center">
                 <SearchX className="size-7 text-destructive" />
-                <h3 className="mt-4 text-lg font-bold">Recherche indisponible</h3>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Impossible de charger les annonces. Réessayez dans quelques instants.
-                </p>
+                <h3 className="mt-4 text-lg font-bold">{t("listings.searchError")}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{t("listings.loadError")}</p>
               </div>
             ) : shown.length === 0 ? (
               <div className="grid place-items-center rounded-2xl border border-dashed border-border bg-surface p-16 text-center">
                 <span className="grid size-16 place-items-center rounded-2xl bg-primary-soft">
                   <SearchX className="size-7 text-primary" />
                 </span>
-                <h3 className="mt-5 text-lg font-bold">Aucun bien ne correspond</h3>
+                <h3 className="mt-5 text-lg font-bold">{t("home.noProperty")}</h3>
                 <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-                  Élargissez votre zone de recherche ou enregistrez une alerte : nous vous prévenons
-                  dès qu'un bien correspond.
+                  {t("home.noPropertyBody")}
                 </p>
                 <Button
                   className="mt-6"
                   onClick={() => setFilter("Tous")}
                   disabled={filter === "Tous"}
                 >
-                  <LayoutGrid /> Réinitialiser le filtre rapide
+                  <LayoutGrid /> {t("home.resetFilter")}
                 </Button>
               </div>
             ) : (
@@ -186,11 +192,13 @@ export function Listings({ searchParams }: { searchParams: SearchPropertiesParam
 
             {visible >= filtered.length && filtered.length > 0 ? (
               <p className="pt-2 text-center text-xs font-semibold text-muted-foreground">
-                Vous avez vu les {filtered.length} annonces de cette sélection.
+                {language === "fr"
+                  ? `Vous avez vu les ${filtered.length} annonces de cette sélection.`
+                  : `You have seen all ${filtered.length} listings in this selection.`}
               </p>
             ) : loading ? (
               <p className="flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
-                <Loader2 className="size-3.5 animate-spin" /> Chargement des annonces suivantes…
+                <Loader2 className="size-3.5 animate-spin" /> {t("listings.loadingMore")}
               </p>
             ) : null}
           </div>

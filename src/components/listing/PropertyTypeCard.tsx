@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Check, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/i18n";
 
 interface PropertyTypeCardProps {
   label: string;
@@ -10,6 +11,7 @@ interface PropertyTypeCardProps {
 }
 
 export function PropertyTypeCard({ label, icon: Icon, selected, onSelect }: PropertyTypeCardProps) {
+  const { t } = useI18n();
   return (
     <motion.button
       type="button"
@@ -30,7 +32,7 @@ export function PropertyTypeCard({ label, icon: Icon, selected, onSelect }: Prop
         </span>
       )}
       <Icon className={cn("h-7 w-7", selected ? "" : "text-primary")} />
-      <span className="text-sm font-medium">{label}</span>
+      <span className="text-sm font-medium">{t(label)}</span>
     </motion.button>
   );
 }

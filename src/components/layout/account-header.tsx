@@ -3,6 +3,7 @@ import {
   Calendar,
   ChevronDown,
   Heart,
+  Languages,
   LogOut,
   MessageSquare,
   Plus,
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useI18n } from "@/i18n";
 
 const menuItems = [
   { label: "Profil", to: "/profil", icon: User },
@@ -33,10 +35,20 @@ const menuItems = [
   { label: "Paramètres", to: "/parametres", icon: Settings },
 ] as const;
 
+const ACCOUNT_LABEL_KEYS: Record<string, string> = {
+  Profil: "nav.profile",
+  "Mes annonces": "nav.myListings",
+  Favoris: "nav.favorites",
+  Réservations: "nav.reservations",
+  Messages: "nav.messages",
+  Paramètres: "nav.settings",
+};
+
 export function AccountHeader() {
   const { user, favorites, signOut, requireAuth } = useApp();
+  const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
-  const displayUser = user ?? { name: "Mon compte", email: "", initials: "AR" };
+  const displayUser = user ?? { name: t("nav.myAccount"), email: "", initials: "AR" };
 
   return (
     <header className="sticky top-0 z-50 border-b border-primary/20 bg-background/95 backdrop-blur">
@@ -46,16 +58,16 @@ export function AccountHeader() {
         </Link>
         <nav
           className="hidden flex-1 items-center justify-center gap-6 xl:flex"
-          aria-label="Navigation principale"
+          aria-label={t("nav.main")}
         >
           {[
-            "Acheter",
-            "Louer",
-            "Construire",
-            "Bureaux & Commerces",
-            "Emprunter",
-            "Déménager",
-            "Vendre",
+            t("home.buy"),
+            t("home.rent"),
+            t("nav.build"),
+            t("nav.commercial"),
+            t("nav.borrow"),
+            t("nav.move"),
+            t("home.sell"),
           ].map((label) => (
             <Link
               key={label}
@@ -67,6 +79,23 @@ export function AccountHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={t("nav.changeLanguage")} title={t("common.language")}>
+                <Languages />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-36 rounded-xl p-1">
+              {(["fr", "en"] as const).map((option) => (
+                <DropdownMenuItem key={option} onClick={() => setLanguage(option)}>
+                  <span className={language === option ? "font-bold text-primary" : "font-bold"}>
+                    {option.toUpperCase()}
+                  </span>
+                  {option === "fr" ? t("common.french") : t("common.english")}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <ThemeToggle />
           <Link
             to="/favoris"
@@ -99,7 +128,7 @@ export function AccountHeader() {
                 <DropdownMenuItem asChild key={item.to} className="rounded-lg px-3 py-2.5">
                   <Link to={item.to} className="flex items-center gap-3 text-sm font-medium">
                     <item.icon className="h-4 w-4 text-muted-foreground" />
-                    {item.label}
+                    {t(ACCOUNT_LABEL_KEYS[item.label] ?? item.label)}
                   </Link>
                 </DropdownMenuItem>
               ))}
@@ -107,14 +136,14 @@ export function AccountHeader() {
               <DropdownMenuItem
                 onClick={() =>
                   void signOut().then(() => {
-                    toast.success("Vous êtes déconnecté");
+                    toast.success(t("toast.signedOut"));
                     navigate({ to: "/" });
                   })
                 }
                 className="rounded-lg px-3 py-2.5 text-primary focus:text-primary"
               >
                 <LogOut className="h-4 w-4" />
-                <span className="text-sm font-medium">Déconnexion</span>
+                <span className="text-sm font-medium">{t("nav.logout")}</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -129,7 +158,7 @@ export function AccountHeader() {
               )
             }
           >
-            <Plus className="h-4 w-4" /> Déposer une annonce
+            <Plus className="h-4 w-4" /> {t("nav.depositShort")}
           </Button>
         </div>
       </div>

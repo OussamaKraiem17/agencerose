@@ -3,6 +3,7 @@ import { SectionCard } from "@/components/listing/SectionCard";
 import { InputCard, SwitchCard } from "@/components/listing/InputCard";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/i18n";
 
 const TOOLS = [Heading2, Bold, Italic, List, ListOrdered, Quote, Link2];
 const MAX = 4000;
@@ -20,7 +21,14 @@ interface StepDescriptionProps {
   onChange: (next: Partial<StepDescriptionProps>) => void;
 }
 
-export function StepDescription({ title, description, highlights, features, onChange }: StepDescriptionProps) {
+export function StepDescription({
+  title,
+  description,
+  highlights,
+  features,
+  onChange,
+}: StepDescriptionProps) {
+  const { t } = useI18n();
   return (
     <div>
       <SectionCard title="Titre de l'annonce" hint="80 caractères maximum, soyez précis.">
@@ -51,14 +59,14 @@ export function StepDescription({ title, description, highlights, features, onCh
             className="resize-none rounded-none border-0 shadow-none focus-visible:ring-0"
           />
           <div className="flex justify-end border-t border-border px-3 py-2 text-xs text-muted-foreground">
-            {description.length} / {MAX} caractères
+            {description.length} / {MAX} {t("caractères")}
           </div>
         </div>
       </SectionCard>
 
       <SectionCard title="Points forts" hint="Séparez les points forts par une virgule.">
         <div className="space-y-2">
-          <Label className="text-sm font-medium text-foreground/80">Atouts du bien</Label>
+          <Label className="text-sm font-medium text-foreground/80">{t("Atouts du bien")}</Label>
           <Textarea
             value={highlights}
             onChange={(event) => onChange({ highlights: event.target.value })}

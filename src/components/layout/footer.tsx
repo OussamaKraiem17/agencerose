@@ -10,6 +10,16 @@ import {
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Logo } from "@/components/shared/logo";
+import { useI18n } from "@/i18n";
+
+const FOOTER_LABEL_KEYS: Record<string, string> = {
+  Accueil: "footer.home",
+  "Propriétés": "footer.properties",
+  "Déposer une annonce": "footer.list",
+  "À propos": "footer.about",
+  "Notre équipe": "footer.team",
+  "Contactez-nous": "footer.contactUs",
+};
 
 const MAPS_URL =
   "https://www.google.com/maps/place/4%C2%B019'01.2%22S+15%C2%B017'10.3%22E/@-4.317009,15.286197,17z/data=!3m1!4b1!4m4!3m3!8m2!3d-4.317009!4d15.286197?entry=ttu&g_ep=EgoyMDI2MDgxMi4wIKXMDSoASAFQAw%3D%3D";
@@ -62,6 +72,8 @@ const CONTACTS = [
 const footerLinkClass = "text-sm text-ink-foreground/65 transition-colors hover:text-primary";
 
 export function Footer() {
+  const { t } = useI18n();
+
   return (
     <footer className="bg-ink text-ink-foreground">
       <div className="section-shell py-14 sm:py-16">
@@ -71,12 +83,11 @@ export function Footer() {
               <Logo inverted />
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-foreground/65">
-              Votre expert immobilier pour la vente et la location de villas, appartements, terrains
-              et opportunités rentables en République démocratique du Congo.
+              {t("footer.tagline")}
             </p>
           </div>
 
-          <FooterSection title="Menu">
+          <FooterSection title={t("footer.menu")}>
             <ul className="space-y-2.5">
               {MENU.map((item) => (
                 <li key={item.label}>
@@ -85,14 +96,14 @@ export function Footer() {
                     hash={"hash" in item ? item.hash : undefined}
                     className={footerLinkClass}
                   >
-                    {item.label}
+                    {t(FOOTER_LABEL_KEYS[item.label] ?? item.label)}
                   </Link>
                 </li>
               ))}
             </ul>
           </FooterSection>
 
-          <FooterSection title="Suivez-nous">
+          <FooterSection title={t("footer.follow")}>
             <ul className="space-y-2.5">
               {SOCIALS.map(({ icon: Icon, label, href }) => (
                 <li key={label}>
@@ -110,7 +121,7 @@ export function Footer() {
             </ul>
           </FooterSection>
 
-          <FooterSection title="Localisation & contact">
+          <FooterSection title={t("footer.contact")}>
             <ul className="space-y-3.5">
               {CONTACTS.map(({ icon: Icon, label, href, external }) => (
                 <li key={label}>

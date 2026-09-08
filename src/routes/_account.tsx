@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { AccountHeader } from "@/components/layout/account-header";
+import { Header } from "@/components/layout/header";
 import { useApp } from "@/context/app-context";
 
 export const Route = createFileRoute("/_account")({
@@ -28,8 +28,10 @@ function AccountLayout() {
 
   return (
     <>
-      <AccountHeader />
-      <Outlet />
+      <Header solid />
+      <div className="pt-20">
+        <Outlet />
+      </div>
     </>
   );
 }

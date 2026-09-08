@@ -4,10 +4,12 @@ import { PropertyCard } from "@/components/property/property-card";
 import { SectionHeading } from "@/components/shared/section";
 import { Button } from "@/components/ui/button";
 import { searchProperties } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 export function Featured() {
+  const { language, t } = useI18n();
   const { data, isLoading, error } = useQuery({
-    queryKey: ["featured-properties"],
+    queryKey: ["featured-properties", language],
     queryFn: () => searchProperties({ page: 1, limit: 3, sortBy: "createdAt", sortOrder: "desc" }),
     staleTime: 1000 * 60 * 5,
     retry: false,
@@ -19,13 +21,13 @@ export function Featured() {
     <section className="bg-surface py-20">
       <div className="section-shell">
         <SectionHeading
-          eyebrow="Sélection de la semaine"
-          title="Biens d'exception"
-          description="Trois coups de cœur choisis par nos conseillers, tous visités et vérifiés sur place."
+          eyebrow={t("home.featured")}
+          title={t("home.exceptional")}
+          description={t("home.featuredDescription")}
           action={
             <Button variant="outline" asChild>
               <a href="#annonces">
-                Toutes les annonces <ArrowRight />
+                {t("home.allListings")} <ArrowRight />
               </a>
             </Button>
           }
@@ -41,7 +43,7 @@ export function Featured() {
             : error
             ? (
                 <div className="col-span-3 rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                  Impossible de charger les annonces depuis la base de données.
+                  {t("home.featuredError")}
                 </div>
               )
             : featured.map((p) => <PropertyCard key={p.id} property={p} />)}

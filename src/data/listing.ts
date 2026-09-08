@@ -138,6 +138,9 @@ export interface ListingDraft {
   virtualTour?: boolean;
   availableImmediately?: boolean;
   hidePrice?: boolean;
+  contactPhone: string;
+  contactWhatsapp: string;
+  contactEmail: string;
   photoUrls: string[];
   documents: ListingDocument[];
 }
@@ -157,6 +160,9 @@ export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   description: "",
   highlights: "",
   features: {},
+  contactPhone: "",
+  contactWhatsapp: "",
+  contactEmail: "",
   photoUrls: [],
   documents: [],
 };
@@ -166,7 +172,10 @@ export interface ListingValidationIssue {
   message: string;
 }
 
-export function getListingValidationIssues(draft: ListingDraft): ListingValidationIssue[] {
+export function getListingValidationIssues(
+  draft: ListingDraft,
+  options: { requireContact?: boolean } = {},
+): ListingValidationIssue[] {
   const description = [draft.description.trim(), draft.highlights.trim()]
     .filter(Boolean)
     .join("\n\n");
@@ -191,6 +200,14 @@ export function getListingValidationIssues(draft: ListingDraft): ListingValidati
     });
   if (!draft.price || draft.price <= 1)
     issues.push({ stepId: "prix", message: "Indiquez un prix valide." });
+  if (options.requireContact) {
+    if (!draft.contactPhone.trim())
+      issues.push({ stepId: "contact", message: "Indiquez votre numéro de téléphone." });
+    if (!draft.contactWhatsapp.trim())
+      issues.push({ stepId: "contact", message: "Indiquez votre numéro WhatsApp." });
+    if (!draft.contactEmail.trim())
+      issues.push({ stepId: "contact", message: "Indiquez votre adresse e-mail." });
+  }
   return issues;
 }
 

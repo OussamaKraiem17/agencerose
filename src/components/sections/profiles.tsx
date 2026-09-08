@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useApp } from "@/context/app-context";
+import { useI18n } from "@/i18n";
 import {
   submitCommissionnaireRequest,
   submitPromoterRequest,
@@ -57,6 +58,8 @@ const EMPTY_COMMISSIONNAIRE_FORM: CommissionnaireRequestPayload = {
 
 export function Profiles() {
   const { requireAuth, user } = useApp();
+  const { language, t } = useI18n();
+  const text = (fr: string, en: string) => (language === "fr" ? fr : en);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<PromoterRequestPayload>(EMPTY_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,11 +109,11 @@ export function Profiles() {
       "motivation",
     ];
     if (required.some((field) => !String(commissionnaireForm[field] ?? "").trim())) {
-      toast.error("Veuillez renseigner tous les champs obligatoires.");
+      toast.error(t("home.requiredFields"));
       return;
     }
     if (!commissionnaireForm.termsAccepted) {
-      toast.error("Veuillez accepter les conditions du partenariat.");
+      toast.error(t("home.acceptPartnerTerms"));
       return;
     }
     setIsCommissionnaireSubmitting(true);
@@ -122,11 +125,11 @@ export function Profiles() {
         ]),
       ) as CommissionnaireRequestPayload;
       await submitCommissionnaireRequest(payload);
-      toast.success("Votre demande de partenariat a bien été envoyée.");
+      toast.success(t("home.partnerRequestSent"));
       setCommissionnaireForm(EMPTY_COMMISSIONNAIRE_FORM);
       setCommissionnaireOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer la demande.");
+      toast.error(error instanceof Error ? error.message : t("home.requestFailed"));
     } finally {
       setIsCommissionnaireSubmitting(false);
     }
@@ -145,7 +148,7 @@ export function Profiles() {
       "activityDescription",
     ];
     if (required.some((field) => !String(form[field] ?? "").trim())) {
-      toast.error("Veuillez renseigner tous les champs obligatoires.");
+      toast.error(t("home.requiredFields"));
       return;
     }
     setIsSubmitting(true);
@@ -154,11 +157,11 @@ export function Profiles() {
         Object.entries(form).map(([key, value]) => [key, value.trim() || undefined]),
       ) as PromoterRequestPayload;
       await submitPromoterRequest(payload);
-      toast.success("Votre demande de badge Promoteur a bien été envoyée.");
+      toast.success(t("home.promoterRequestSent"));
       setForm(EMPTY_FORM);
       setFormOpen(false);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer la demande.");
+      toast.error(error instanceof Error ? error.message : t("home.requestFailed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -172,7 +175,7 @@ export function Profiles() {
   ) => (
     <div className="grid gap-1.5">
       <Label htmlFor={`promoter-${key}`}>
-        {label} {required ? "*" : "(facultatif)"}
+        {label} {required ? "*" : text("(facultatif)", "(optional)")}
       </Label>
       <Input
         id={`promoter-${key}`}
@@ -190,8 +193,8 @@ export function Profiles() {
         <div className="section-shell">
           <SectionHeading
             eyebrow="AgenceRose"
-            title="Choisissez votre profil"
-            description="Un parcours simple, adapté à votre projet immobilier."
+            title={t("home.chooseProfile")}
+            description={t("home.profileBody")}
           />
           <div className="grid gap-6 md:grid-cols-3">
             {PROFILES.map((profile, index) => (
@@ -200,7 +203,15 @@ export function Profiles() {
                   <span className="grid size-14 place-items-center rounded-2xl bg-ink text-ink-foreground transition-colors duration-300 group-hover:bg-primary">
                     <profile.icon className="size-6" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-6 text-xl font-extrabold">{profile.label}</h3>
+                  <h3 className="mt-6 text-xl font-extrabold">
+                    {t(
+                      profile.label === "CLIENT"
+                        ? "home.client"
+                        : profile.label === "PROMOTEUR"
+                          ? "home.promoter"
+                          : "home.commissionnaire",
+                    )}
+                  </h3>
                   <Button
                     asChild={profile.kind === "search"}
                     variant="link"
@@ -215,15 +226,36 @@ export function Profiles() {
                   >
                     {profile.kind === "search" ? (
                       <Link to="/proprietes">
-                        {profile.action} <ArrowRight />
+                        {t(
+                          profile.action === "Commencer ma recherche"
+                            ? "home.startSearch"
+                            : profile.action === "Présenter un programme"
+                              ? "home.presentProgram"
+                              : "home.becomePartner",
+                        )}{" "}
+                        <ArrowRight />
                       </Link>
                     ) : profile.kind === "partner" ? (
                       <>
-                        {profile.action} <ArrowRight />
+                        {t(
+                          profile.action === "Commencer ma recherche"
+                            ? "home.startSearch"
+                            : profile.action === "Présenter un programme"
+                              ? "home.presentProgram"
+                              : "home.becomePartner",
+                        )}{" "}
+                        <ArrowRight />
                       </>
                     ) : (
                       <>
-                        {profile.action} <ArrowRight />
+                        {t(
+                          profile.action === "Commencer ma recherche"
+                            ? "home.startSearch"
+                            : profile.action === "Présenter un programme"
+                              ? "home.presentProgram"
+                              : "home.becomePartner",
+                        )}{" "}
+                        <ArrowRight />
                       </>
                     )}
                   </Button>
@@ -237,52 +269,67 @@ export function Profiles() {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Demander le badge Promoteur</DialogTitle>
-            <DialogDescription>
-              Partagez les informations de votre société. Notre équipe vérifiera votre dossier avant
-              validation.
-            </DialogDescription>
+            <DialogTitle>{t("home.promoterBadge")}</DialogTitle>
+            <DialogDescription>{t("home.promoterDescription")}</DialogDescription>
           </DialogHeader>
           <form className="grid gap-6" onSubmit={submit}>
             <section className="grid gap-4">
-              <h3 className="border-b pb-2 text-sm font-semibold">Entreprise</h3>
+              <h3 className="border-b pb-2 text-sm font-semibold">
+                {text("Entreprise", "Company")}
+              </h3>
               <div className="grid gap-4 sm:grid-cols-2">
-                {field("Nom de l’entreprise", "companyName")}
-                {field("Représentant légal", "legalRepresentative")}
-                {field("RCCM / numéro d’immatriculation", "registrationNumber")}
-                {field("NIF / identifiant fiscal", "taxNumber", "text", false)}
-                {field("Téléphone professionnel", "phone", "tel")}
-                {field("E-mail professionnel", "email", "email")}
-                {field("Adresse du siège", "address")}
-                {field("Ville", "city")}
-                {field("Site web", "website", "url", false)}
+                {field(text("Nom de l’entreprise", "Company name"), "companyName")}
+                {field(text("Représentant légal", "Legal representative"), "legalRepresentative")}
+                {field(
+                  text("RCCM / numéro d’immatriculation", "Registration number"),
+                  "registrationNumber",
+                )}
+                {field(
+                  text("NIF / identifiant fiscal", "Tax identification number"),
+                  "taxNumber",
+                  "text",
+                  false,
+                )}
+                {field(text("Téléphone professionnel", "Business phone"), "phone", "tel")}
+                {field(text("E-mail professionnel", "Business email"), "email", "email")}
+                {field(text("Adresse du siège", "Registered office address"), "address")}
+                {field(text("Ville", "City"), "city")}
+                {field(text("Site web", "Website"), "website", "url", false)}
               </div>
             </section>
             <section className="grid gap-2">
               <Label htmlFor="promoter-activityDescription">
-                Présentez votre activité et vos programmes *
+                {text(
+                  "Présentez votre activité et vos programmes *",
+                  "Describe your business and developments *",
+                )}
               </Label>
               <Textarea
                 id="promoter-activityDescription"
                 value={form.activityDescription}
                 onChange={(event) => updateField("activityDescription", event.target.value)}
-                placeholder="Types de programmes, zones d’intervention, références..."
+                placeholder={text(
+                  "Types de programmes, zones d’intervention, références...",
+                  "Development types, areas of operation, references...",
+                )}
                 minLength={20}
                 required
                 className="min-h-28"
               />
             </section>
             <p className="text-xs text-muted-foreground">
-              Les justificatifs (RCCM, identification fiscale et pièce du représentant) pourront
-              être demandés par notre équipe lors de la vérification.
+              {text(
+                "Les justificatifs (RCCM, identification fiscale et pièce du représentant) pourront être demandés par notre équipe lors de la vérification.",
+                "Supporting documents (registration, tax identification and representative ID) may be requested by our team during verification.",
+              )}
             </p>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                Annuler
+                {text("Annuler", "Cancel")}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <LoaderCircle className="size-4 animate-spin" />} Envoyer ma
-                demande
+                {isSubmitting && <LoaderCircle className="size-4 animate-spin" />}{" "}
+                {text("Envoyer ma demande", "Send my request")}
               </Button>
             </DialogFooter>
           </form>
@@ -292,19 +339,20 @@ export function Profiles() {
       <Dialog open={commissionnaireOpen} onOpenChange={setCommissionnaireOpen}>
         <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Devenir commissionnaire partenaire</DialogTitle>
-            <DialogDescription>
-              Présentez votre profil et votre réseau. Notre équipe vous contactera après étude de
-              votre demande.
-            </DialogDescription>
+            <DialogTitle>
+              {text("Devenir commissionnaire partenaire", "Become a partner broker")}
+            </DialogTitle>
+            <DialogDescription>{t("home.partnerDescription")}</DialogDescription>
           </DialogHeader>
           <form className="grid gap-6" onSubmit={submitCommissionnaire}>
             <section className="grid gap-4">
-              <h3 className="border-b pb-2 text-sm font-semibold">Coordonnées</h3>
+              <h3 className="border-b pb-2 text-sm font-semibold">
+                {text("Coordonnées", "Contact details")}
+              </h3>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5 sm:col-span-2">
                   <Label htmlFor="commissionnaire-organizationName">
-                    Structure ou agence (facultatif)
+                    {text("Structure ou agence (facultatif)", "Organization or agency (optional)")}
                   </Label>
                   <Input
                     id="commissionnaire-organizationName"
@@ -315,7 +363,7 @@ export function Profiles() {
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="commissionnaire-phone">Téléphone *</Label>
+                  <Label htmlFor="commissionnaire-phone">{text("Téléphone *", "Phone *")}</Label>
                   <Input
                     id="commissionnaire-phone"
                     type="tel"
@@ -325,7 +373,7 @@ export function Profiles() {
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="commissionnaire-email">E-mail *</Label>
+                  <Label htmlFor="commissionnaire-email">{text("E-mail *", "Email *")}</Label>
                   <Input
                     id="commissionnaire-email"
                     type="email"
@@ -335,7 +383,7 @@ export function Profiles() {
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="commissionnaire-city">Ville *</Label>
+                  <Label htmlFor="commissionnaire-city">{text("Ville *", "City *")}</Label>
                   <Input
                     id="commissionnaire-city"
                     value={commissionnaireForm.city}
@@ -344,10 +392,15 @@ export function Profiles() {
                   />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="commissionnaire-zones">Zones couvertes *</Label>
+                  <Label htmlFor="commissionnaire-zones">
+                    {text("Zones couvertes *", "Areas covered *")}
+                  </Label>
                   <Input
                     id="commissionnaire-zones"
-                    placeholder="Communes, quartiers ou villes"
+                    placeholder={text(
+                      "Communes, quartiers ou villes",
+                      "Municipalities, neighborhoods or cities",
+                    )}
                     value={commissionnaireForm.zones}
                     onChange={(event) => updateCommissionnaireField("zones", event.target.value)}
                     required
@@ -355,7 +408,7 @@ export function Profiles() {
                 </div>
                 <div className="grid gap-1.5 sm:col-span-2">
                   <Label htmlFor="commissionnaire-website">
-                    Site web ou portfolio (facultatif)
+                    {text("Site web ou portfolio (facultatif)", "Website or portfolio (optional)")}
                   </Label>
                   <Input
                     id="commissionnaire-website"
@@ -369,12 +422,17 @@ export function Profiles() {
             </section>
             <section className="grid gap-4">
               <div className="grid gap-1.5">
-                <Label htmlFor="commissionnaire-experience">Votre expérience immobilière *</Label>
+                <Label htmlFor="commissionnaire-experience">
+                  {text("Votre expérience immobilière *", "Your real estate experience *")}
+                </Label>
                 <Textarea
                   id="commissionnaire-experience"
                   value={commissionnaireForm.experience}
                   onChange={(event) => updateCommissionnaireField("experience", event.target.value)}
-                  placeholder="Depuis combien de temps exercez-vous et sur quels types de biens ?"
+                  placeholder={text(
+                    "Depuis combien de temps exercez-vous et sur quels types de biens ?",
+                    "How long have you worked in real estate and with which property types?",
+                  )}
                   minLength={10}
                   required
                   className="min-h-24"
@@ -382,13 +440,16 @@ export function Profiles() {
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="commissionnaire-motivation">
-                  Pourquoi rejoindre AgenceRose ? *
+                  {text("Pourquoi rejoindre AgenceRose ? *", "Why join AgenceRose? *")}
                 </Label>
                 <Textarea
                   id="commissionnaire-motivation"
                   value={commissionnaireForm.motivation}
                   onChange={(event) => updateCommissionnaireField("motivation", event.target.value)}
-                  placeholder="Décrivez votre réseau, vos objectifs et votre motivation..."
+                  placeholder={text(
+                    "Décrivez votre réseau, vos objectifs et votre motivation...",
+                    "Describe your network, goals and motivation...",
+                  )}
                   minLength={20}
                   required
                   className="min-h-28"
@@ -403,17 +464,19 @@ export function Profiles() {
                 }
               />
               <span>
-                J’accepte les conditions du programme partenaire et l’utilisation de mes
-                informations pour l’étude de ma demande. *
+                {text(
+                  "J’accepte les conditions du programme partenaire et l’utilisation de mes informations pour l’étude de ma demande. *",
+                  "I accept the partner program terms and the use of my information to review my request. *",
+                )}
               </span>
             </label>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCommissionnaireOpen(false)}>
-                Annuler
+                {text("Annuler", "Cancel")}
               </Button>
               <Button type="submit" disabled={isCommissionnaireSubmitting}>
                 {isCommissionnaireSubmitting && <LoaderCircle className="size-4 animate-spin" />}
-                Envoyer ma demande
+                {text("Envoyer ma demande", "Send my request")}
               </Button>
             </DialogFooter>
           </form>

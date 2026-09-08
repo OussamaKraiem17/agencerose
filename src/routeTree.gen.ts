@@ -30,6 +30,7 @@ import { Route as AccountParametresRouteImport } from './routes/_account/paramet
 import { Route as AccountProfilRouteImport } from './routes/_account/profil'
 import { Route as AccountReservationsRouteImport } from './routes/_account/reservations'
 import { Route as ArticlesSlugRouteImport } from './routes/articles_.$slug'
+import { Route as VendreEstimationRouteImport } from './routes/vendre.estimation'
 import { Route as AdminAdminIndexRouteImport } from './routes/_admin/admin/index'
 import { Route as AdminAdminAgencesRouteImport } from './routes/_admin/admin/agences'
 import { Route as AdminAdminAnnoncesRouteImport } from './routes/_admin/admin/annonces'
@@ -37,6 +38,7 @@ import { Route as AdminAdminArticlesRouteImport } from './routes/_admin/admin/ar
 import { Route as AdminAdminAuditRouteImport } from './routes/_admin/admin/audit'
 import { Route as AdminAdminClientsCrmRouteImport } from './routes/_admin/admin/clients-crm'
 import { Route as AdminAdminEquipeRouteImport } from './routes/_admin/admin/equipe'
+import { Route as AdminAdminEstimationsRouteImport } from './routes/_admin/admin/estimations'
 import { Route as AdminAdminFollowUpsRouteImport } from './routes/_admin/admin/follow-ups'
 import { Route as AdminAdminHistoriqueRouteImport } from './routes/_admin/admin/historique'
 import { Route as AdminAdminMessagesRouteImport } from './routes/_admin/admin/messages'
@@ -71,6 +73,7 @@ import { Route as CrmCrmClientsArchivesRouteImport } from './routes/_crm/crm/cli
 import { Route as CrmCrmCorporateRouteImport } from './routes/_crm/crm/corporate'
 import { Route as CrmCrmCoutsRouteImport } from './routes/_crm/crm/couts'
 import { Route as CrmCrmDisponibiliteRouteImport } from './routes/_crm/crm/disponibilite'
+import { Route as CrmCrmEstimationsRouteImport } from './routes/_crm/crm/estimations'
 import { Route as CrmCrmExportRouteImport } from './routes/_crm/crm/export'
 import { Route as CrmCrmFollowUpsRouteImport } from './routes/_crm/crm/follow-ups'
 import { Route as CrmCrmHotLeadsRouteImport } from './routes/_crm/crm/hot-leads'
@@ -189,6 +192,11 @@ const ArticlesSlugRoute = ArticlesSlugRouteImport.update({
   path: '/articles/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VendreEstimationRoute = VendreEstimationRouteImport.update({
+  id: '/vendre/estimation',
+  path: '/vendre/estimation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminAdminIndexRoute = AdminAdminIndexRouteImport.update({
   id: '/admin/',
   path: '/admin/',
@@ -222,6 +230,11 @@ const AdminAdminClientsCrmRoute = AdminAdminClientsCrmRouteImport.update({
 const AdminAdminEquipeRoute = AdminAdminEquipeRouteImport.update({
   id: '/admin/equipe',
   path: '/admin/equipe',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAdminEstimationsRoute = AdminAdminEstimationsRouteImport.update({
+  id: '/admin/estimations',
+  path: '/admin/estimations',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAdminFollowUpsRoute = AdminAdminFollowUpsRouteImport.update({
@@ -397,6 +410,11 @@ const CrmCrmDisponibiliteRoute = CrmCrmDisponibiliteRouteImport.update({
   path: '/crm/disponibilite',
   getParentRoute: () => CrmRoute,
 } as any)
+const CrmCrmEstimationsRoute = CrmCrmEstimationsRouteImport.update({
+  id: '/crm/estimations',
+  path: '/crm/estimations',
+  getParentRoute: () => CrmRoute,
+} as any)
 const CrmCrmExportRoute = CrmCrmExportRouteImport.update({
   id: '/crm/export',
   path: '/crm/export',
@@ -497,12 +515,14 @@ export interface FileRoutesByFullPath {
   '/profil': typeof AccountProfilRoute
   '/reservations': typeof AccountReservationsRoute
   '/articles/$slug': typeof ArticlesSlugRoute
+  '/vendre/estimation': typeof VendreEstimationRoute
   '/admin/agences': typeof AdminAdminAgencesRoute
   '/admin/annonces': typeof AdminAdminAnnoncesRoute
   '/admin/articles': typeof AdminAdminArticlesRoute
   '/admin/audit': typeof AdminAdminAuditRoute
   '/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/admin/equipe': typeof AdminAdminEquipeRoute
+  '/admin/estimations': typeof AdminAdminEstimationsRoute
   '/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/admin/historique': typeof AdminAdminHistoriqueRoute
   '/admin/messages': typeof AdminAdminMessagesRoute
@@ -535,6 +555,7 @@ export interface FileRoutesByFullPath {
   '/crm/corporate': typeof CrmCrmCorporateRoute
   '/crm/couts': typeof CrmCrmCoutsRoute
   '/crm/disponibilite': typeof CrmCrmDisponibiliteRoute
+  '/crm/estimations': typeof CrmCrmEstimationsRoute
   '/crm/export': typeof CrmCrmExportRoute
   '/crm/follow-ups': typeof CrmCrmFollowUpsRoute
   '/crm/hot-leads': typeof CrmCrmHotLeadsRoute
@@ -573,12 +594,14 @@ export interface FileRoutesByTo {
   '/profil': typeof AccountProfilRoute
   '/reservations': typeof AccountReservationsRoute
   '/articles/$slug': typeof ArticlesSlugRoute
+  '/vendre/estimation': typeof VendreEstimationRoute
   '/admin/agences': typeof AdminAdminAgencesRoute
   '/admin/annonces': typeof AdminAdminAnnoncesRoute
   '/admin/articles': typeof AdminAdminArticlesRoute
   '/admin/audit': typeof AdminAdminAuditRoute
   '/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/admin/equipe': typeof AdminAdminEquipeRoute
+  '/admin/estimations': typeof AdminAdminEstimationsRoute
   '/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/admin/historique': typeof AdminAdminHistoriqueRoute
   '/admin/messages': typeof AdminAdminMessagesRoute
@@ -611,6 +634,7 @@ export interface FileRoutesByTo {
   '/crm/corporate': typeof CrmCrmCorporateRoute
   '/crm/couts': typeof CrmCrmCoutsRoute
   '/crm/disponibilite': typeof CrmCrmDisponibiliteRoute
+  '/crm/estimations': typeof CrmCrmEstimationsRoute
   '/crm/export': typeof CrmCrmExportRoute
   '/crm/follow-ups': typeof CrmCrmFollowUpsRoute
   '/crm/hot-leads': typeof CrmCrmHotLeadsRoute
@@ -654,12 +678,14 @@ export interface FileRoutesById {
   '/_account/profil': typeof AccountProfilRoute
   '/_account/reservations': typeof AccountReservationsRoute
   '/articles_/$slug': typeof ArticlesSlugRoute
+  '/vendre/estimation': typeof VendreEstimationRoute
   '/_admin/admin/agences': typeof AdminAdminAgencesRoute
   '/_admin/admin/annonces': typeof AdminAdminAnnoncesRoute
   '/_admin/admin/articles': typeof AdminAdminArticlesRoute
   '/_admin/admin/audit': typeof AdminAdminAuditRoute
   '/_admin/admin/clients-crm': typeof AdminAdminClientsCrmRoute
   '/_admin/admin/equipe': typeof AdminAdminEquipeRoute
+  '/_admin/admin/estimations': typeof AdminAdminEstimationsRoute
   '/_admin/admin/follow-ups': typeof AdminAdminFollowUpsRoute
   '/_admin/admin/historique': typeof AdminAdminHistoriqueRoute
   '/_admin/admin/messages': typeof AdminAdminMessagesRoute
@@ -692,6 +718,7 @@ export interface FileRoutesById {
   '/_crm/crm/corporate': typeof CrmCrmCorporateRoute
   '/_crm/crm/couts': typeof CrmCrmCoutsRoute
   '/_crm/crm/disponibilite': typeof CrmCrmDisponibiliteRoute
+  '/_crm/crm/estimations': typeof CrmCrmEstimationsRoute
   '/_crm/crm/export': typeof CrmCrmExportRoute
   '/_crm/crm/follow-ups': typeof CrmCrmFollowUpsRoute
   '/_crm/crm/hot-leads': typeof CrmCrmHotLeadsRoute
@@ -732,12 +759,14 @@ export interface FileRouteTypes {
     | '/profil'
     | '/reservations'
     | '/articles/$slug'
+    | '/vendre/estimation'
     | '/admin/agences'
     | '/admin/annonces'
     | '/admin/articles'
     | '/admin/audit'
     | '/admin/clients-crm'
     | '/admin/equipe'
+    | '/admin/estimations'
     | '/admin/follow-ups'
     | '/admin/historique'
     | '/admin/messages'
@@ -770,6 +799,7 @@ export interface FileRouteTypes {
     | '/crm/corporate'
     | '/crm/couts'
     | '/crm/disponibilite'
+    | '/crm/estimations'
     | '/crm/export'
     | '/crm/follow-ups'
     | '/crm/hot-leads'
@@ -808,12 +838,14 @@ export interface FileRouteTypes {
     | '/profil'
     | '/reservations'
     | '/articles/$slug'
+    | '/vendre/estimation'
     | '/admin/agences'
     | '/admin/annonces'
     | '/admin/articles'
     | '/admin/audit'
     | '/admin/clients-crm'
     | '/admin/equipe'
+    | '/admin/estimations'
     | '/admin/follow-ups'
     | '/admin/historique'
     | '/admin/messages'
@@ -846,6 +878,7 @@ export interface FileRouteTypes {
     | '/crm/corporate'
     | '/crm/couts'
     | '/crm/disponibilite'
+    | '/crm/estimations'
     | '/crm/export'
     | '/crm/follow-ups'
     | '/crm/hot-leads'
@@ -888,12 +921,14 @@ export interface FileRouteTypes {
     | '/_account/profil'
     | '/_account/reservations'
     | '/articles_/$slug'
+    | '/vendre/estimation'
     | '/_admin/admin/agences'
     | '/_admin/admin/annonces'
     | '/_admin/admin/articles'
     | '/_admin/admin/audit'
     | '/_admin/admin/clients-crm'
     | '/_admin/admin/equipe'
+    | '/_admin/admin/estimations'
     | '/_admin/admin/follow-ups'
     | '/_admin/admin/historique'
     | '/_admin/admin/messages'
@@ -926,6 +961,7 @@ export interface FileRouteTypes {
     | '/_crm/crm/corporate'
     | '/_crm/crm/couts'
     | '/_crm/crm/disponibilite'
+    | '/_crm/crm/estimations'
     | '/_crm/crm/export'
     | '/_crm/crm/follow-ups'
     | '/_crm/crm/hot-leads'
@@ -963,6 +999,7 @@ export interface RootRouteChildren {
   InvitationStaffRoute: typeof InvitationStaffRoute
   ProprietesRoute: typeof ProprietesRoute
   ArticlesSlugRoute: typeof ArticlesSlugRoute
+  VendreEstimationRoute: typeof VendreEstimationRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1114,6 +1151,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticlesSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vendre/estimation': {
+      id: '/vendre/estimation'
+      path: '/vendre/estimation'
+      fullPath: '/vendre/estimation'
+      preLoaderRoute: typeof VendreEstimationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_admin/admin/': {
       id: '/_admin/admin/'
       path: '/admin'
@@ -1161,6 +1205,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/equipe'
       fullPath: '/admin/equipe'
       preLoaderRoute: typeof AdminAdminEquipeRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_admin/admin/estimations': {
+      id: '/_admin/admin/estimations'
+      path: '/admin/estimations'
+      fullPath: '/admin/estimations'
+      preLoaderRoute: typeof AdminAdminEstimationsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/_admin/admin/follow-ups': {
@@ -1401,6 +1452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrmCrmDisponibiliteRouteImport
       parentRoute: typeof CrmRoute
     }
+    '/_crm/crm/estimations': {
+      id: '/_crm/crm/estimations'
+      path: '/crm/estimations'
+      fullPath: '/crm/estimations'
+      preLoaderRoute: typeof CrmCrmEstimationsRouteImport
+      parentRoute: typeof CrmRoute
+    }
     '/_crm/crm/export': {
       id: '/_crm/crm/export'
       path: '/crm/export'
@@ -1544,6 +1602,7 @@ interface AdminRouteChildren {
   AdminAdminAuditRoute: typeof AdminAdminAuditRoute
   AdminAdminClientsCrmRoute: typeof AdminAdminClientsCrmRoute
   AdminAdminEquipeRoute: typeof AdminAdminEquipeRoute
+  AdminAdminEstimationsRoute: typeof AdminAdminEstimationsRoute
   AdminAdminFollowUpsRoute: typeof AdminAdminFollowUpsRoute
   AdminAdminHistoriqueRoute: typeof AdminAdminHistoriqueRoute
   AdminAdminMessagesRoute: typeof AdminAdminMessagesRoute
@@ -1562,6 +1621,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminAuditRoute: AdminAdminAuditRoute,
   AdminAdminClientsCrmRoute: AdminAdminClientsCrmRoute,
   AdminAdminEquipeRoute: AdminAdminEquipeRoute,
+  AdminAdminEstimationsRoute: AdminAdminEstimationsRoute,
   AdminAdminFollowUpsRoute: AdminAdminFollowUpsRoute,
   AdminAdminHistoriqueRoute: AdminAdminHistoriqueRoute,
   AdminAdminMessagesRoute: AdminAdminMessagesRoute,
@@ -1627,6 +1687,7 @@ interface CrmRouteChildren {
   CrmCrmCorporateRoute: typeof CrmCrmCorporateRoute
   CrmCrmCoutsRoute: typeof CrmCrmCoutsRoute
   CrmCrmDisponibiliteRoute: typeof CrmCrmDisponibiliteRoute
+  CrmCrmEstimationsRoute: typeof CrmCrmEstimationsRoute
   CrmCrmExportRoute: typeof CrmCrmExportRoute
   CrmCrmFollowUpsRoute: typeof CrmCrmFollowUpsRoute
   CrmCrmHotLeadsRoute: typeof CrmCrmHotLeadsRoute
@@ -1655,6 +1716,7 @@ const CrmRouteChildren: CrmRouteChildren = {
   CrmCrmCorporateRoute: CrmCrmCorporateRoute,
   CrmCrmCoutsRoute: CrmCrmCoutsRoute,
   CrmCrmDisponibiliteRoute: CrmCrmDisponibiliteRoute,
+  CrmCrmEstimationsRoute: CrmCrmEstimationsRoute,
   CrmCrmExportRoute: CrmCrmExportRoute,
   CrmCrmFollowUpsRoute: CrmCrmFollowUpsRoute,
   CrmCrmHotLeadsRoute: CrmCrmHotLeadsRoute,
@@ -1692,6 +1754,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvitationStaffRoute: InvitationStaffRoute,
   ProprietesRoute: ProprietesRoute,
   ArticlesSlugRoute: ArticlesSlugRoute,
+  VendreEstimationRoute: VendreEstimationRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

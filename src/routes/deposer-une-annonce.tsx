@@ -43,6 +43,7 @@ import { StepPrix } from "@/components/listing/steps/StepPrix";
 import { StepContact } from "@/components/listing/steps/StepContact";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/deposer-une-annonce")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -128,6 +129,9 @@ function fromPropertyDraft(property: any): ListingDraft {
     virtualTour: Boolean(property.virtualTour),
     availableImmediately: Boolean(property.availableImmediately),
     hidePrice: Boolean(property.hidePrice),
+    contactPhone: property.contactPhone ?? "",
+    contactWhatsapp: property.contactWhatsapp ?? "",
+    contactEmail: property.contactEmail ?? "",
     photoUrls: Array.isArray(property.media)
       ? property.media
           .filter((item: any) => item.type === "PHOTO" && item.url)
@@ -190,6 +194,7 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
 function DeposerUneAnnonce() {
   const { propertyId: requestedPropertyId, mode } = Route.useSearch();
   const { user, openAuth } = useApp();
+  const { language, setLanguage, t } = useI18n();
   const [current, setCurrent] = useState(0);
   const [done, setDone] = useState(false);
   const [submittedStatus, setSubmittedStatus] = useState<string>("PENDING_VERIFICATION");
@@ -248,18 +253,18 @@ function DeposerUneAnnonce() {
           );
           toast.warning(
             correction?.reason
-              ? `Correction demandée : ${correction.reason}`
-              : "L'administrateur a demandé des corrections sur cette annonce.",
+              ? `${t("Correction demandée:")} ${correction.reason}`
+              : t("L'administrateur a demandé des corrections sur cette annonce."),
             { duration: 10_000 },
           );
         } else {
-          toast.info("Brouillon restauré");
+          toast.info(t("Brouillon restauré"));
         }
       })
       .catch((error) => {
         if (cancelled) return;
         setDraftLoadError(
-          error instanceof Error ? error.message : "Impossible de charger le brouillon",
+          error instanceof Error ? error.message : t("Impossible de charger le brouillon"),
         );
       })
       .finally(() => {
@@ -269,7 +274,7 @@ function DeposerUneAnnonce() {
     return () => {
       cancelled = true;
     };
-  }, [user, draftLoadNonce, requestedPropertyId, mode]);
+  }, [user, draftLoadNonce, requestedPropertyId, mode, t]);
 
   const mergeDraft = (next: Partial<ListingDraft>) =>
     setDraft((previous) => {
@@ -297,7 +302,7 @@ function DeposerUneAnnonce() {
 
   const saveDraft = async (notify = true) => {
     if (isLoadingDraft || draftLoadError) {
-      toast.error("Le brouillon existant doit etre charge avant l'enregistrement");
+      toast.error(t("Le brouillon existant doit etre charge avant l'enregistrement"));
       return null;
     }
     if (isSaving) return propertyId;
@@ -315,11 +320,11 @@ function DeposerUneAnnonce() {
         await updateProperty(id, payload);
       }
       await syncAssets(id);
-      if (notify) toast.success("Brouillon enregistre");
+      if (notify) toast.success(t("Brouillon enregistre"));
       return id;
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : "Impossible d'enregistrer le brouillon";
+        error instanceof Error ? error.message : t("Impossible d'enregistrer le brouillon");
       toast.error(message);
       return null;
     } finally {
@@ -328,11 +333,11 @@ function DeposerUneAnnonce() {
   };
 
   const next = async () => {
-    const issues = getListingValidationIssues(draft);
+    const issues = getListingValidationIssues(draft, { requireContact: true });
     const issue =
       current === steps.length - 1 ? issues[0] : issues.find((item) => item.stepId === step.id);
     if (issue) {
-      toast.error(issue.message);
+      toast.error(t(issue.message));
       const issueIndex = steps.findIndex((item) => item.id === issue.stepId);
       if (issueIndex >= 0 && issueIndex !== current) goTo(issueIndex);
       return;
@@ -349,7 +354,7 @@ function DeposerUneAnnonce() {
         toast.error(
           error instanceof Error
             ? error.message
-            : "Impossible d'envoyer l'annonce pour verification",
+            : t("Impossible d'envoyer l'annonce pour verification"),
         );
         return;
       }
@@ -372,9 +377,9 @@ function DeposerUneAnnonce() {
         ...previous,
         photoUrls: [...new Set([...previous.photoUrls, ...uploadedUrls])],
       }));
-      toast.success(`${uploadedUrls.length} photo(s) ajoutee(s)`);
+      toast.success(`${uploadedUrls.length} ${t("photo(s) ajoutée(s)")}`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible d'envoyer les photos");
+      toast.error(error instanceof Error ? error.message : t("Impossible d'envoyer les photos"));
       throw error;
     }
   };
@@ -390,7 +395,7 @@ function DeposerUneAnnonce() {
         photoUrls: previous.photoUrls.filter((item) => item !== url),
       }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible de supprimer la photo");
+      toast.error(error instanceof Error ? error.message : t("Impossible de supprimer la photo"));
       throw error;
     }
   };
@@ -419,9 +424,11 @@ function DeposerUneAnnonce() {
       }));
     }
     if (failed > 0) {
-      toast.error(`${failed} document(s) non envoye(s); ${uploaded.length} ajoute(s).`);
+      toast.error(
+        `${failed} ${t("document(s) non envoyé(s)")}; ${uploaded.length} ${t("ajouté(s)")}.`,
+      );
     } else {
-      toast.success(`${uploaded.length} document(s) ajoute(s)`);
+      toast.success(`${uploaded.length} ${t("document(s) ajouté(s)")}`);
     }
   };
 
@@ -437,7 +444,9 @@ function DeposerUneAnnonce() {
         ),
       }));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Impossible de supprimer le document");
+      toast.error(
+        error instanceof Error ? error.message : t("Impossible de supprimer le document"),
+      );
       throw error;
     }
   };
@@ -482,14 +491,21 @@ function DeposerUneAnnonce() {
       case "prix":
         return <StepPrix {...draft} onChange={mergeDraft} />;
       case "contact":
-        return <StepContact />;
+        return (
+          <StepContact
+            contactPhone={draft.contactPhone}
+            contactWhatsapp={draft.contactWhatsapp}
+            contactEmail={draft.contactEmail}
+            onChange={mergeDraft}
+          />
+        );
     }
   };
 
   if (!user) {
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
-        <p>Vous devez etre connecte pour deposer une annonce.</p>
+        <p>{t("Vous devez être connecté pour déposer une annonce.")}</p>
       </main>
     );
   }
@@ -497,7 +513,7 @@ function DeposerUneAnnonce() {
   if (isLoadingDraft) {
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
-        <p>Chargement de votre brouillon...</p>
+        <p>{t("Chargement de votre brouillon...")}</p>
       </main>
     );
   }
@@ -508,7 +524,7 @@ function DeposerUneAnnonce() {
         <div className="max-w-md text-center">
           <p className="text-sm text-destructive">{draftLoadError}</p>
           <Button className="mt-4" onClick={() => setDraftLoadNonce((value) => value + 1)}>
-            Reessayer
+            {t("Reessayer")}
           </Button>
         </div>
       </main>
@@ -524,21 +540,36 @@ function DeposerUneAnnonce() {
             className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary"
           >
             <ArrowLeft className="h-4 w-4" />
-            Retour a l'accueil
+            {t("Retour à l'accueil")}
           </Link>
           <div className="flex items-center gap-2">
             {!requestedPropertyId ? (
               <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
                 <Link to="/mes-annonces">
                   <FilePenLine className="size-4" />
-                  Reprendre un brouillon
+                  {t("Reprendre un brouillon")}
                 </Link>
               </Button>
             ) : null}
+            <div
+              className="flex items-center rounded-full border border-border p-0.5"
+              aria-label={t("common.language")}
+            >
+              {(["fr", "en"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => setLanguage(option)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${language === option ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                >
+                  {option.toUpperCase()}
+                </button>
+              ))}
+            </div>
             <ThemeToggle />
             <span className="hidden items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex">
               <Plus className="h-4 w-4" />
-              Deposer une annonce
+              {t("Déposer une annonce")}
             </span>
           </div>
         </div>

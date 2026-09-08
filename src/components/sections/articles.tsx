@@ -4,8 +4,10 @@ import { Link } from "@tanstack/react-router";
 import { getArticles } from "@/lib/api";
 import { SectionHeading, Reveal } from "@/components/shared/section";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n";
 
 export function Articles() {
+  const { language, t } = useI18n();
   const query = useQuery({
     queryKey: ["public", "articles", "home"],
     queryFn: () => getArticles(),
@@ -19,13 +21,13 @@ export function Articles() {
     <section id="articles" className="bg-surface py-20">
       <div className="section-shell">
         <SectionHeading
-          eyebrow="Le journal AgenceRose"
-          title="Des repères pour mieux habiter"
-          description="Conseils pratiques, tendances du marché et inspirations pour acheter, louer ou vendre en confiance."
+          eyebrow={t("articles.eyebrow")}
+          title={t("articles.title")}
+          description={t("articles.body")}
           action={
             <Button variant="outline" asChild>
               <Link to="/articles">
-                Tous les articles <ArrowRight />
+                {t("articles.all")} <ArrowRight />
               </Link>
             </Button>
           }
@@ -46,12 +48,12 @@ export function Articles() {
         ) : query.isError ? (
           <div className="grid place-items-center rounded-2xl border border-border bg-background p-10 text-center">
             <FileText className="size-8 text-muted-foreground" />
-            <p className="mt-3 font-semibold">Les articles sont momentanément indisponibles.</p>
+            <p className="mt-3 font-semibold">{t("articles.unavailable")}</p>
           </div>
         ) : articles.length === 0 ? (
           <div className="grid place-items-center rounded-2xl border border-dashed border-border bg-background p-10 text-center">
             <BookOpen className="size-8 text-primary" />
-            <p className="mt-3 font-semibold">Les prochains articles arriveront bientôt.</p>
+            <p className="mt-3 font-semibold">{t("articles.empty")}</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -102,12 +104,12 @@ export function Articles() {
                       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <CalendarDays className="size-3.5" />
                         {article.publishedAt
-                          ? new Date(article.publishedAt).toLocaleDateString("fr-FR")
+                          ? new Date(article.publishedAt).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US")
                           : ""}
                       </span>
                       <Button asChild variant="link" size="sm" className="h-auto p-0">
                         <Link to="/articles/$slug" params={{ slug: article.slug }}>
-                          Lire <ArrowRight className="size-3.5" />
+                          {t("articles.read")} <ArrowRight className="size-3.5" />
                         </Link>
                       </Button>
                     </div>

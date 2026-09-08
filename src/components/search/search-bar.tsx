@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { formatCompact } from "@/lib/format";
 import type { SearchPropertiesParams } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 const TABS = ["Acheter", "Louer", "Neuf", "Terrain"] as const;
 const TYPES = [
@@ -34,6 +35,39 @@ const TYPES = [
 const EXTRAS = ["Parking", "Piscine", "Jardin", "Ascenseur", "Meublé"] as const;
 const MAX_PRICE = 1_000_000;
 const MAX_SURFACE = 1_000;
+
+const SEARCH_LABEL_KEYS: Record<string, string> = {
+  Acheter: "search.buy",
+  Louer: "search.rent",
+  Neuf: "search.new",
+  Terrain: "search.land",
+  "Tous les biens": "search.all",
+  "Ville, quartier ou code postal": "search.location",
+  "Type de bien": "search.type",
+  Filtres: "search.filters",
+  "Filtres avancés": "search.advanced",
+  Budget: "search.budget",
+  Surface: "search.surface",
+  Chambres: "search.bedrooms",
+  "Salles de bain": "search.bathrooms",
+  Équipements: "search.amenities",
+  Réinitialiser: "search.reset",
+  "Voir les résultats": "search.results",
+  Rechercher: "search.submit",
+  "Recherches fréquentes :": "search.frequent",
+  Appartement: "search.apartment",
+  Maison: "search.house",
+  Villa: "search.villa",
+  Studio: "search.studio",
+  "Local commercial": "search.commercial",
+  Bureau: "search.office",
+  Autre: "search.other",
+  Parking: "search.parking",
+  Piscine: "search.pool",
+  Jardin: "search.garden",
+  Ascenseur: "search.elevator",
+  Meublé: "search.furnished",
+};
 
 const transactionTypeMap: Record<(typeof TABS)[number], SearchPropertiesParams["transactionType"]> =
   {
@@ -64,6 +98,8 @@ export function SearchBar({
   initialParams?: SearchPropertiesParams;
   variant?: "hero" | "inline";
 }) {
+  const { t } = useI18n();
+  const label = (value: string) => t(SEARCH_LABEL_KEYS[value] ?? value);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Acheter");
   const [location, setLocation] = useState("");
   const [type, setType] = useState<(typeof TYPES)[number]>("Tous les biens");
@@ -124,7 +160,9 @@ export function SearchBar({
     };
 
     onSearch?.(params);
-    toast.success(`${tab} · ${type}${location ? ` à ${location}` : ""} — recherche envoyée`);
+    toast.success(
+      `${label(tab)} · ${label(type)}${location ? ` ${t("search.in")} ${location}` : ""} — ${t("search.sent")}`,
+    );
     document.getElementById("annonces")?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -160,7 +198,7 @@ export function SearchBar({
                 transition={{ type: "spring", stiffness: 380, damping: 32 }}
               />
             ) : null}
-            <span className="relative">{t}</span>
+            <span className="relative">{label(t)}</span>
           </button>
         ))}
       </div>
@@ -176,8 +214,8 @@ export function SearchBar({
               onKeyDown={(event) => {
                 if (event.key === "Enter") runSearch();
               }}
-              placeholder="Ville, quartier ou code postal"
-              aria-label="Ville, quartier ou code postal"
+              placeholder={label("Ville, quartier ou code postal")}
+              aria-label={label("Ville, quartier ou code postal")}
               className="h-13 rounded-2xl border-transparent bg-muted pl-11 text-sm font-medium focus-visible:bg-surface"
             />
           </div>
@@ -188,16 +226,16 @@ export function SearchBar({
             disabled={tab === "Terrain"}
           >
             <SelectTrigger
-              aria-label="Type de bien"
+              aria-label={label("Type de bien")}
               className="h-13 rounded-2xl border-transparent bg-muted px-4 text-sm font-medium"
             >
               <Home className="mr-1 size-4 text-primary" />
-              <SelectValue placeholder="Type de bien" />
+              <SelectValue placeholder={label("Type de bien")} />
             </SelectTrigger>
             <SelectContent className="rounded-2xl">
               {TYPES.map((t) => (
                 <SelectItem key={t} value={t}>
-                  {t}
+                  {label(t)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -207,17 +245,19 @@ export function SearchBar({
             <SheetTrigger asChild>
               <Button variant="outline" size="lg" className="h-13 rounded-2xl">
                 <SlidersHorizontal />
-                <span className="hidden sm:inline">Filtres</span>
+                <span className="hidden sm:inline">{label("Filtres")}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full overflow-y-auto p-0 sm:max-w-md">
               <SheetHeader className="sticky top-0 z-10 border-b border-border bg-surface px-6 py-5">
-                <SheetTitle className="text-lg font-extrabold">Filtres avancés</SheetTitle>
+                <SheetTitle className="text-lg font-extrabold">
+                  {label("Filtres avancés")}
+                </SheetTitle>
               </SheetHeader>
               <div className="space-y-8 px-6 py-6">
                 <div>
                   <div className="mb-3 flex items-center justify-between">
-                    <Label className="text-sm font-bold">Budget</Label>
+                    <Label className="text-sm font-bold">{label("Budget")}</Label>
                     <span className="text-xs font-semibold text-muted-foreground">
                       {formatCompact(price[0] ?? 0)} $ – {formatCompact(price[1] ?? 0)} $
                     </span>
@@ -233,7 +273,7 @@ export function SearchBar({
 
                 <div>
                   <div className="mb-3 flex items-center justify-between">
-                    <Label className="text-sm font-bold">Surface</Label>
+                    <Label className="text-sm font-bold">{label("Surface")}</Label>
                     <span className="text-xs font-semibold text-muted-foreground">
                       {surface[0]} m² – {surface[1]} m²
                     </span>
@@ -249,7 +289,7 @@ export function SearchBar({
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label className="mb-2 block text-sm font-bold">Chambres</Label>
+                    <Label className="mb-2 block text-sm font-bold">{label("Chambres")}</Label>
                     <div className="flex flex-wrap gap-1.5">
                       {["Tous", "1+", "2+", "3+", "4+", "5+"].map((r) => (
                         <button
@@ -268,7 +308,9 @@ export function SearchBar({
                     </div>
                   </div>
                   <div>
-                    <Label className="mb-2 block text-sm font-bold">Salles de bain</Label>
+                    <Label className="mb-2 block text-sm font-bold">
+                      {label("Salles de bain")}
+                    </Label>
                     <div className="flex flex-wrap gap-1.5">
                       {["Tous", "1+", "2+", "3+"].map((r) => (
                         <button
@@ -289,11 +331,11 @@ export function SearchBar({
                 </div>
 
                 <div>
-                  <Label className="mb-3 block text-sm font-bold">Équipements</Label>
+                  <Label className="mb-3 block text-sm font-bold">{label("Équipements")}</Label>
                   <div className="space-y-3">
                     {EXTRAS.map((x) => (
                       <div key={x} className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">{x}</span>
+                        <span className="text-sm text-muted-foreground">{label(x)}</span>
                         <Switch
                           checked={extras.includes(x)}
                           onCheckedChange={() => toggle(extras, setExtras, x)}
@@ -316,7 +358,7 @@ export function SearchBar({
                     setExtras([]);
                   }}
                 >
-                  <X /> Réinitialiser
+                  <X /> {label("Réinitialiser")}
                 </Button>
                 <Button
                   className="flex-1"
@@ -325,7 +367,7 @@ export function SearchBar({
                     runSearch();
                   }}
                 >
-                  Voir les résultats
+                  {label("Voir les résultats")}
                 </Button>
               </div>
             </SheetContent>
@@ -333,12 +375,12 @@ export function SearchBar({
 
           <Button size="lg" className="h-13 rounded-2xl px-8" onClick={runSearch}>
             <Search />
-            Rechercher
+            {label("Rechercher")}
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pb-1 pt-3 text-[11px] font-semibold text-muted-foreground">
-          <span>Recherches fréquentes :</span>
+          <span>{label("Recherches fréquentes :")}</span>
           {["Gombe", "Ngaliema", "Lubumbashi Golf", "Goma Himbi"].map((q) => (
             <button
               key={q}

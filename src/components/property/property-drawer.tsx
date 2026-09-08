@@ -30,6 +30,7 @@ import { PropertyMap } from "@/components/map/property-map";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { createAppointment, createConversation } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 function defaultVisitSlot() {
   const slot = new Date();
@@ -40,6 +41,7 @@ function defaultVisitSlot() {
 
 export function PropertyDrawer() {
   const { previewProperty, setPreviewProperty, isFavorite, toggleFavorite, requireAuth } = useApp();
+  const { language, t } = useI18n();
   const [active, setActive] = useState(0);
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageDraft, setMessageDraft] = useState("");
@@ -70,7 +72,7 @@ export function PropertyDrawer() {
       await createConversation({ participantId: recipientId, propertyId: property.id, message });
       setSentMessages((messages) => [...messages, message]);
       setMessageDraft("");
-      toast.success("Message envoyé à l'agence");
+      toast.success(t("property.messageSent"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Impossible d'envoyer le message");
     } finally {
@@ -90,7 +92,7 @@ export function PropertyDrawer() {
       setVisitOpen(false);
       setVisitNotes("");
       setRequestedSlot(defaultVisitSlot());
-      toast.success("Demande de visite envoyée");
+      toast.success(t("property.visitRequested"));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Impossible d'envoyer la demande");
     } finally {
@@ -141,7 +143,7 @@ export function PropertyDrawer() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-display text-3xl font-extrabold">
-                  {formatPrice(property.price, property.transaction)}
+                  {formatPrice(property.price, property.transaction, language)}
                 </p>
                 <h2 className="mt-1 text-lg font-bold">{property.title}</h2>
                 <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -153,19 +155,21 @@ export function PropertyDrawer() {
                 <Button
                   variant="outline"
                   size="iconSm"
-                  aria-label="Partager"
-                  onClick={() => toast.success("Lien de l'annonce copié")}
+                  aria-label={t("property.share")}
+                  onClick={() => toast.success(t("property.copyLink"))}
                 >
                   <Share2 />
                 </Button>
                 <Button
                   variant="outline"
                   size="iconSm"
-                  aria-label={fav ? "Retirer des favoris" : "Enregistrer"}
+                  aria-label={fav ? t("property.removeFavorite") : t("property.save")}
                   onClick={() =>
                     requireAuth(() => {
                       toggleFavorite(property.id);
-                      toast.success(fav ? "Retiré de vos favoris" : "Ajouté à vos favoris");
+                      toast.success(
+                        fav ? t("property.favoriteRemoved") : t("property.favoriteAdded"),
+                      );
                     })
                   }
                 >
@@ -176,10 +180,10 @@ export function PropertyDrawer() {
 
             <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
-                { icon: Maximize2, label: `${property.surface} m²`, sub: "Surface" },
-                { icon: BedDouble, label: `${property.bedrooms}`, sub: "Chambres" },
-                { icon: Bath, label: `${property.bathrooms}`, sub: "Salles de bain" },
-                { icon: Zap, label: property.energy, sub: "Classe énergie" },
+                { icon: Maximize2, label: `${property.surface} m²`, sub: t("search.surface") },
+                { icon: BedDouble, label: `${property.bedrooms}`, sub: t("search.bedrooms") },
+                { icon: Bath, label: `${property.bathrooms}`, sub: t("search.bathrooms") },
+                { icon: Zap, label: property.energy, sub: t("property.energyRating") },
               ].map(({ icon: Icon, label, sub }) => (
                 <div
                   key={sub}
@@ -194,16 +198,17 @@ export function PropertyDrawer() {
           </div>
 
           <div>
-            <h3 className="mb-2 text-sm font-bold">Description</h3>
+            <h3 className="mb-2 text-sm font-bold">{t("property.description")}</h3>
             <p className="text-sm leading-relaxed text-muted-foreground">{property.description}</p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Publié {relativeDate(property.publishedAt).toLowerCase()} · Réf. {property.reference}
+              {t("property.published")} {relativeDate(property.publishedAt, language)} ·{" "}
+              {t("property.reference")} {property.reference}
             </p>
           </div>
 
           {property.amenities.length > 0 ? (
             <div>
-              <h3 className="mb-3 text-sm font-bold">Prestations</h3>
+              <h3 className="mb-3 text-sm font-bold">{t("property.amenities")}</h3>
               <ul className="grid grid-cols-2 gap-2">
                 {property.amenities.map((a) => (
                   <li key={a} className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -218,7 +223,7 @@ export function PropertyDrawer() {
           ) : null}
 
           <div>
-            <h3 className="mb-3 text-sm font-bold">Localisation</h3>
+            <h3 className="mb-3 text-sm font-bold">{t("property.location")}</h3>
             <PropertyMap properties={[property]} className="h-56" />
           </div>
 
@@ -229,10 +234,10 @@ export function PropertyDrawer() {
               disabled={!recipientId}
               onClick={() => requireAuth(() => setMessageOpen(true))}
             >
-              <MessageSquare /> Message
+              <MessageSquare /> {t("property.message")}
             </Button>
             <Button size="sm" variant="soft" onClick={() => requireAuth(() => setVisitOpen(true))}>
-              <CalendarCheck /> Visite
+              <CalendarCheck /> {t("property.viewing")}
             </Button>
           </div>
         </div>
@@ -240,9 +245,9 @@ export function PropertyDrawer() {
       <Dialog open={messageOpen} onOpenChange={setMessageOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Envoyer un message</DialogTitle>
+            <DialogTitle>{t("property.sendMessage")}</DialogTitle>
             <DialogDescription>
-              Votre message sera associé à l'annonce {property.reference}.
+              {t("property.messageAssociated")} {property.reference}.
             </DialogDescription>
           </DialogHeader>
           {sentMessages.length > 0 && (
@@ -266,7 +271,7 @@ export function PropertyDrawer() {
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setMessageOpen(false)}>
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={!messageDraft.trim() || isSendingMessage}
@@ -277,7 +282,7 @@ export function PropertyDrawer() {
               ) : (
                 <MessageSquare className="size-4" />
               )}
-              Envoyer
+              {t("property.send")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -285,15 +290,15 @@ export function PropertyDrawer() {
       <Dialog open={visitOpen} onOpenChange={setVisitOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Demander une visite</DialogTitle>
+            <DialogTitle>{t("property.visitRequest")}</DialogTitle>
             <DialogDescription>
-              Choisissez le créneau souhaité pour l'annonce {property.reference}.
+              {t("property.visitDescription")} {property.reference}.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <label htmlFor="visit-slot" className="text-sm font-medium">
-                Date et heure souhaitées
+                {t("property.desiredDateTime")}
               </label>
               <Input
                 id="visit-slot"
@@ -307,7 +312,7 @@ export function PropertyDrawer() {
             </div>
             <div className="space-y-2">
               <label htmlFor="visit-notes" className="text-sm font-medium">
-                Message complémentaire
+                {t("property.additionalMessage")}
               </label>
               <Textarea
                 id="visit-notes"
@@ -321,7 +326,7 @@ export function PropertyDrawer() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setVisitOpen(false)}>
-              Annuler
+              {t("common.cancel")}
             </Button>
             <Button
               disabled={!requestedSlot || isRequestingVisit}
@@ -332,7 +337,7 @@ export function PropertyDrawer() {
               ) : (
                 <CalendarCheck className="size-4" />
               )}
-              Envoyer la demande
+              {t("property.sendRequest")}
             </Button>
           </DialogFooter>
         </DialogContent>

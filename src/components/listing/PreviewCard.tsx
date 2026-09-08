@@ -10,15 +10,16 @@ import {
   Ruler,
 } from "lucide-react";
 import placeholderImage from "@/assets/hero.jpg";
+import { useI18n } from "@/i18n";
 
 const TYPE_LABELS: Record<string, string> = {
-  APARTMENT: "Appartement",
-  HOUSE: "Maison",
-  VILLA: "Villa",
-  LAND: "Terrain",
-  OFFICE: "Bureau",
-  COMMERCIAL: "Local commercial",
-  LOT: "Parcelle",
+  APARTMENT: "property.apartment",
+  HOUSE: "property.house",
+  VILLA: "property.villa",
+  LAND: "property.land",
+  OFFICE: "property.office",
+  COMMERCIAL: "property.commercialSpace",
+  LOT: "property.land",
   OTHER: "Bien immobilier",
 };
 
@@ -27,6 +28,7 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({ property }: PreviewCardProps) {
+  const { t } = useI18n();
   const photos = Array.isArray(property.media)
     ? property.media
         .filter((item: any) => item.type === "PHOTO" && item.url)
@@ -38,9 +40,15 @@ export function PreviewCard({ property }: PreviewCardProps) {
     .join(", ");
   const facts = [
     property.surfaceArea && { icon: Ruler, label: `${Number(property.surfaceArea)} m2` },
-    property.bedrooms != null && { icon: BedDouble, label: `${property.bedrooms} chambre(s)` },
-    property.bathrooms != null && { icon: Bath, label: `${property.bathrooms} salle(s) de bain` },
-    property.yearBuilt && { icon: Calendar, label: `Construit en ${property.yearBuilt}` },
+    property.bedrooms != null && {
+      icon: BedDouble,
+      label: `${property.bedrooms} ${t("chambre(s)")}`,
+    },
+    property.bathrooms != null && {
+      icon: Bath,
+      label: `${property.bathrooms} ${t("salle(s) de bain")}`,
+    },
+    property.yearBuilt && { icon: Calendar, label: `${t("Construit en")} ${property.yearBuilt}` },
   ].filter(Boolean) as Array<{ icon: typeof Ruler; label: string }>;
 
   return (
@@ -48,14 +56,14 @@ export function PreviewCard({ property }: PreviewCardProps) {
       <div className="grid gap-1 sm:grid-cols-4 sm:grid-rows-2">
         <img
           src={images[0]}
-          alt="Vue principale du bien"
+          alt={t("Vue principale du bien")}
           className="h-72 w-full object-cover sm:col-span-2 sm:row-span-2 sm:h-full"
         />
         {images.slice(1, 5).map((src: string, index: number) => (
           <img
             key={`${src}-${index}`}
             src={src}
-            alt={`Vue ${index + 2} du bien`}
+            alt={`${t("Vue")} ${index + 2} ${t("du bien")}`}
             className="hidden h-40 w-full object-cover sm:block"
           />
         ))}
@@ -66,9 +74,9 @@ export function PreviewCard({ property }: PreviewCardProps) {
           <div className="mb-8 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
             <Clock3 className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
-              <p className="font-semibold">En attente de verification</p>
+              <p className="font-semibold">{t("En attente de vérification")}</p>
               <p className="mt-1 text-sm">
-                Cette annonce est privee pendant son controle par l'equipe AgenceRose.
+                {t("L'annonce reste privée pendant le contrôle de l'équipe AgenceRose.")}
               </p>
             </div>
           </div>
@@ -76,8 +84,8 @@ export function PreviewCard({ property }: PreviewCardProps) {
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            {TYPE_LABELS[property.type] ?? "Bien immobilier"} ·{" "}
-            {property.transactionType === "SALE" ? "Vente" : "Location"}
+            {t(TYPE_LABELS[property.type] ?? "Bien immobilier")} ·{" "}
+            {property.transactionType === "SALE" ? t("listings.sale") : t("listings.rent")}
           </span>
           {location && (
             <span className="inline-flex items-center gap-1 text-sm text-muted-foreground">
@@ -107,19 +115,19 @@ export function PreviewCard({ property }: PreviewCardProps) {
           </div>
         )}
 
-        <h2 className="mt-10 text-lg font-semibold">Description</h2>
+        <h2 className="mt-10 text-lg font-semibold">{t("property.description")}</h2>
         <p className="mt-3 whitespace-pre-line leading-relaxed text-muted-foreground">
-          {property.description || "Aucune description renseignee."}
+          {property.description || t("Aucune description renseignée.")}
         </p>
 
         {Array.isArray(property.amenities) && property.amenities.length > 0 && (
           <>
-            <h2 className="mt-8 text-lg font-semibold">Equipements et points forts</h2>
+            <h2 className="mt-8 text-lg font-semibold">{t("Équipements et points forts")}</h2>
             <ul className="mt-3 grid gap-2 sm:grid-cols-2">
               {property.amenities.map((amenity: string) => (
                 <li key={amenity} className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  {amenity}
+                  {t(amenity)}
                 </li>
               ))}
             </ul>
@@ -149,8 +157,8 @@ export function PreviewCard({ property }: PreviewCardProps) {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {property.agency?.verificationStatus === "VERIFIED"
-                    ? "Agence vérifiée"
-                    : "Contact de l'annonce"}
+                    ? t("Agence vérifiée")
+                    : t("Contact de l'annonce")}
                 </p>
               </div>
             </div>
