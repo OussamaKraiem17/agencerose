@@ -9,8 +9,8 @@ import { useI18n } from "@/i18n";
 export function Articles() {
   const { language, t } = useI18n();
   const query = useQuery({
-    queryKey: ["public", "articles", "home"],
-    queryFn: () => getArticles(),
+    queryKey: ["public", "articles", "home", language],
+    queryFn: () => getArticles(undefined, language),
     staleTime: 1000 * 60 * 5,
     retry: false,
   });
@@ -104,7 +104,9 @@ export function Articles() {
                       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <CalendarDays className="size-3.5" />
                         {article.publishedAt
-                          ? new Date(article.publishedAt).toLocaleDateString(language === "fr" ? "fr-FR" : "en-US")
+                          ? new Date(article.publishedAt).toLocaleDateString(
+                              language === "fr" ? "fr-FR" : "en-US",
+                            )
                           : ""}
                       </span>
                       <Button asChild variant="link" size="sm" className="h-auto p-0">

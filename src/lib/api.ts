@@ -2766,14 +2766,17 @@ export type PublicArticle = {
   updatedAt: string;
   author?: { firstName?: string; lastName?: string } | null;
 };
-export async function getArticles(category?: string) {
+export async function getArticles(category?: string, language: SiteLanguage = getSiteLanguage()) {
   const url = new URL(`${apiUrl}/content/articles`);
   if (category) url.searchParams.set("category", category);
+  url.searchParams.set("language", language);
   const response = await apiFetch(url.toString());
   return parseApiResponse<PublicArticle[]>(response);
 }
-export async function getArticle(slug: string) {
-  const response = await apiFetch(`${apiUrl}/content/articles/${encodeURIComponent(slug)}`);
+export async function getArticle(slug: string, language: SiteLanguage = getSiteLanguage()) {
+  const url = new URL(`${apiUrl}/content/articles/${encodeURIComponent(slug)}`);
+  url.searchParams.set("language", language);
+  const response = await apiFetch(url.toString());
   return parseApiResponse<PublicArticle>(response);
 }
 export function getAdminArticles(status?: ArticleStatus) {

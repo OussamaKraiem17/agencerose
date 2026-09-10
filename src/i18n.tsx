@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { getSiteLanguage, setSiteLanguage, type SiteLanguage } from "@/lib/api";
 
 type Messages = Record<string, string>;
@@ -738,6 +746,16 @@ const dictionaries: Record<SiteLanguage, Messages> = { fr, en };
 // converted to `t(...)`. The provider translates them at the DOM boundary so every route
 // participates in the same language switch without touching user-generated content.
 const staticTranslations: Record<string, string> = {
+  "Chargement des articles...": "Loading articles...",
+  "Vérifiez la connexion au serveur puis rechargez la page.":
+    "Check the server connection and reload the page.",
+  "Les prochaines publications apparaîtront ici.": "Future publications will appear here.",
+  "Conseils pratiques et étapes clés pour réussir votre achat immobilier.":
+    "Practical advice and key steps for a successful property purchase.",
+  "Conseils pratiques et bonnes pratiques pour trouver votre prochaine location.":
+    "Practical advice and best practices for finding your next rental.",
+  "Conseils pratiques, tendances du marché et inspirations pour acheter, louer ou vendre en toute confiance.":
+    "Practical advice, market trends and inspiration to buy, rent or sell with confidence.",
   "Bien immobilier": "Other property",
   "chambre(s)": "room(s)",
   "salle(s) de bain": "bathroom(s)",
@@ -1085,6 +1103,8 @@ const I18nContext = createContext<I18nContextValue>(defaultI18n);
 export function I18nProvider({ children }: { children: ReactNode }) {
   // Start with the server-safe default, then hydrate the user's persisted choice on the client.
   const [language, setLanguageState] = useState<SiteLanguage>("fr");
+  const languageRef = useRef<SiteLanguage>(language);
+  languageRef.current = language;
   const setLanguage = (next: SiteLanguage) => {
     setLanguageState(next);
     setSiteLanguage(next);
@@ -1098,13 +1118,18 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = language;
     translateStaticDom(language);
     translateStaticAttributes(language);
+  }, [language]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
     const observer = new MutationObserver(() => {
-      translateStaticDom(language);
-      translateStaticAttributes(language);
+      const currentLanguage = languageRef.current;
+      translateStaticDom(currentLanguage);
+      translateStaticAttributes(currentLanguage);
     });
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [language]);
+  }, []);
 
   const value = useMemo<I18nContextValue>(
     () => ({

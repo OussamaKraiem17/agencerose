@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/header";
 import { LazyAuthModal } from "@/components/auth/lazy-auth-modal";
 import { Button } from "@/components/ui/button";
 import { getArticles } from "@/lib/api";
+import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/articles")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -26,9 +27,10 @@ export const Route = createFileRoute("/articles")({
 
 function ArticlesPage() {
   const { category } = Route.useSearch();
+  const { language, t } = useI18n();
   const query = useQuery({
-    queryKey: ["public", "articles", category ?? "all"],
-    queryFn: () => getArticles(category),
+    queryKey: ["public", "articles", category ?? "all", language],
+    queryFn: () => getArticles(category, language),
   });
   const articles = query.data ?? [];
 
@@ -38,21 +40,23 @@ function ArticlesPage() {
       <main className="section-shell pb-20 pt-32">
         <div className="max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-            Le journal AgenceRose
+            {t("articles.eyebrow")}
           </p>
           <h1 className="mt-3 font-display text-4xl font-bold tracking-tight text-foreground md:text-6xl">
             {category === "ACHAT"
-              ? "Le guide pour acheter sereinement."
+              ? t("Le guide pour acheter sereinement.")
               : category === "LOCATION"
-                ? "Le guide pour louer en confiance."
-                : "Des reperes pour mieux habiter."}
+                ? t("Le guide pour louer en confiance.")
+                : t("Des repères pour mieux habiter.")}
           </h1>
           <p className="mt-5 text-base leading-7 text-muted-foreground">
             {category === "ACHAT"
-              ? "Conseils pratiques et etapes cles pour reussir votre achat immobilier."
+              ? t("Conseils pratiques et étapes clés pour réussir votre achat immobilier.")
               : category === "LOCATION"
-                ? "Conseils pratiques et bonnes pratiques pour trouver votre prochaine location."
-                : "Conseils pratiques, tendances du marche et inspirations pour acheter, louer ou vendre en toute confiance."}
+                ? t("Conseils pratiques et bonnes pratiques pour trouver votre prochaine location.")
+                : t(
+                    "Conseils pratiques, tendances du marché et inspirations pour acheter, louer ou vendre en toute confiance.",
+                  )}
           </p>
         </div>
 
@@ -61,42 +65,42 @@ function ArticlesPage() {
             to="/articles"
             className={`rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors ${!category ? "border-primary/30 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"}`}
           >
-            Tous les articles
+            {t("articles.all")}
           </Link>
           <Link
             to="/articles"
             search={{ category: "ACHAT" }}
             className={`rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors ${category === "ACHAT" ? "border-primary/30 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"}`}
           >
-            Guide de l'achat
+            {t("nav.buyGuide")}
           </Link>
           <Link
             to="/articles"
             search={{ category: "LOCATION" }}
             className={`rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors ${category === "LOCATION" ? "border-primary/30 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"}`}
           >
-            Guide de la location
+            {t("nav.rentGuide")}
           </Link>
         </div>
 
         {query.isLoading ? (
           <div className="mt-14 grid place-items-center py-20 text-sm text-muted-foreground">
-            Chargement des articles...
+            {t("Chargement des articles...")}
           </div>
         ) : query.isError ? (
           <div className="mt-14 border border-border bg-surface p-8 text-center">
             <FileText className="mx-auto size-8 text-muted-foreground" />
-            <p className="mt-3 font-semibold">Les articles sont momentanement indisponibles.</p>
+            <p className="mt-3 font-semibold">{t("articles.unavailable")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Verifiez la connexion au serveur puis rechargez la page.
+              {t("Vérifiez la connexion au serveur puis rechargez la page.")}
             </p>
           </div>
         ) : articles.length === 0 ? (
           <div className="mt-14 border border-border bg-surface p-10 text-center">
             <BookOpen className="mx-auto size-9 text-muted-foreground" />
-            <p className="mt-3 font-semibold">Aucun article publie pour le moment.</p>
+            <p className="mt-3 font-semibold">{t("articles.empty")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Les prochaines publications apparaitront ici.
+              {t("Les prochaines publications apparaîtront ici.")}
             </p>
           </div>
         ) : (
