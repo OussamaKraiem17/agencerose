@@ -104,7 +104,6 @@ const NAV_SECTIONS = [
     label: "VENDRE",
     items: [
       { label: "Estimer mon bien", to: "/vendre/estimation" },
-      { label: "Confier mon bien", to: "/vendre/estimation" },
       { label: "Déposer une annonce", to: "/deposer-une-annonce" },
       { label: "Nos dernières ventes", to: "/proprietes", search: { transactionType: "SALE" } },
     ],
