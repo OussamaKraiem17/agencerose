@@ -103,20 +103,13 @@ const NAV_SECTIONS = [
   {
     label: "VENDRE",
     items: [
-      { label: "Estimer mon bien", to: "/vendre/estimation" },
-      { label: "Confier mon bien", to: "/vendre/estimation" },
-      { label: "Déposer une annonce", to: "/deposer-une-annonce" },
       { label: "Préparer mon dossier", to: "/contact" },
-      { label: "Nos dernières ventes", to: "/proprietes", search: { transactionType: "SALE" } },
     ],
   },
   {
     label: "EMPRUNTER",
     items: [
       { label: "Simuler mon financement", to: "/contact" },
-      { label: "Calculer ma capacité", to: "/contact" },
-      { label: "Partenaires financiers", to: "/contact" },
-      { label: "Préparer mon dossier", to: "/contact" },
     ],
   },
 ] as const;
