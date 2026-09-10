@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bath,
   BedDouble,
@@ -29,7 +29,7 @@ import { formatPrice, relativeDate } from "@/lib/format";
 import { PropertyMap } from "@/components/map/property-map";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { createAppointment, createConversation } from "@/lib/api";
+import { createAppointment, createConversation, getPublicPropertyById, type Property } from "@/lib/api";
 import { useI18n } from "@/i18n";
 
 function defaultVisitSlot() {
@@ -51,7 +51,35 @@ export function PropertyDrawer() {
   const [requestedSlot, setRequestedSlot] = useState(defaultVisitSlot);
   const [visitNotes, setVisitNotes] = useState("");
   const [isRequestingVisit, setIsRequestingVisit] = useState(false);
-  const property = previewProperty;
+  const [localizedProperty, setLocalizedProperty] = useState<Property | null>(null);
+
+  useEffect(() => {
+    const propertyId = previewProperty?.id;
+    if (!propertyId) {
+      setLocalizedProperty(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLocalizedProperty(previewProperty);
+    void getPublicPropertyById(propertyId, language)
+      .then((nextProperty) => {
+        if (!cancelled) setLocalizedProperty(nextProperty);
+      })
+      .catch(() => {
+        // Keep the listing object visible if the detail refresh is unavailable.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [language, previewProperty]);
+
+  useEffect(() => {
+    setActive(0);
+  }, [previewProperty?.id]);
+
+  const property = localizedProperty ?? previewProperty;
 
   if (!property) {
     return (
@@ -124,7 +152,7 @@ export function PropertyDrawer() {
               <button
                 key={img}
                 onClick={() => setActive(i)}
-                aria-label={`Photo ${i + 1}`}
+                aria-label={`${t("property.photo")} ${i + 1}`}
                 className={cn(
                   "size-14 shrink-0 overflow-hidden rounded-xl border-2 transition-all",
                   i === active
@@ -215,7 +243,7 @@ export function PropertyDrawer() {
                     <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary-soft">
                       <Check className="size-3 text-primary" />
                     </span>
-                    {a}
+                    {t(a)}
                   </li>
                 ))}
               </ul>

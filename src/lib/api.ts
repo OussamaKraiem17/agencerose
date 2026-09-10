@@ -328,6 +328,19 @@ export async function searchProperties(
   };
 }
 
+/** Fetch the public detail payload in the requested language. */
+export async function getPublicPropertyById(
+  propertyId: string,
+  language: SiteLanguage = getSiteLanguage(),
+): Promise<Property> {
+  const url = new URL(`${apiUrl}/properties/${encodeURIComponent(propertyId)}`);
+  url.searchParams.set("language", language);
+  const response = await apiFetch(url.toString(), {
+    headers: { Accept: "application/json" },
+  });
+  return normalizeProperty(await parseApiResponse<RawProperty>(response));
+}
+
 export type EstimationRequestDetails = {
   propertyType: string;
   transactionType: string;
