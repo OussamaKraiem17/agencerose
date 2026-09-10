@@ -12,7 +12,6 @@ import {
   MessageSquare,
   Settings,
   ChevronDown,
-  Languages,
 } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -27,6 +26,7 @@ import {
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageSwitch } from "@/components/layout/language-switch";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -138,7 +138,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileSection, setMobileSection] = useState<string | null>(null);
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
-  const { language: siteLanguage, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const navLabel = (label: string) => t(NAV_LABEL_KEYS[label] ?? label);
 
@@ -260,21 +260,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="iconSm" aria-label={t("nav.changeLanguage")} title={t("common.language")} className={cn(onDark && "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground")}>
-                <Languages />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36 rounded-xl p-1">
-              {(["fr", "en"] as const).map((language) => (
-                <DropdownMenuItem key={language} className="cursor-pointer rounded-lg" onClick={() => setLanguage(language)}>
-                  <span className={cn("mr-2 text-xs font-bold", siteLanguage === language && "text-primary")}>{language.toUpperCase()}</span>
-                  {language === "fr" ? t("common.french") : t("common.english")}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <LanguageSwitch inverted={onDark} />
           <ThemeToggle inverted={onDark} />
 
           {!isInternalUser ? (

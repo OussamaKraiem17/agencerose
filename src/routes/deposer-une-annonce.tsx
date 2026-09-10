@@ -43,6 +43,7 @@ import { StepPrix } from "@/components/listing/steps/StepPrix";
 import { StepContact } from "@/components/listing/steps/StepContact";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageSwitch } from "@/components/layout/language-switch";
 import { useI18n } from "@/i18n";
 
 export const Route = createFileRoute("/deposer-une-annonce")({
@@ -194,7 +195,7 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
 function DeposerUneAnnonce() {
   const { propertyId: requestedPropertyId, mode } = Route.useSearch();
   const { user, openAuth } = useApp();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const isInternalUser = Boolean(user?.isInternal);
   const isAdmin = user?.internalRole === "ADMIN" || user?.internalRole === "SUPER_ADMIN";
@@ -563,21 +564,7 @@ function DeposerUneAnnonce() {
                 </Link>
               </Button>
             ) : null}
-            <div
-              className="flex items-center rounded-full border border-border p-0.5"
-              aria-label={t("common.language")}
-            >
-              {(["fr", "en"] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => setLanguage(option)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${language === option ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-                >
-                  {option.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <LanguageSwitch />
             <ThemeToggle />
             <span className="hidden items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex">
               <Plus className="h-4 w-4" />

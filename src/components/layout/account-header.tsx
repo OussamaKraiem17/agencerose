@@ -3,7 +3,6 @@ import {
   Calendar,
   ChevronDown,
   Heart,
-  Languages,
   LogOut,
   MessageSquare,
   Plus,
@@ -24,6 +23,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { LanguageSwitch } from "@/components/layout/language-switch";
 import { useI18n } from "@/i18n";
 
 const menuItems = [
@@ -46,7 +46,7 @@ const ACCOUNT_LABEL_KEYS: Record<string, string> = {
 
 export function AccountHeader() {
   const { user, favorites, signOut, requireAuth } = useApp();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const displayUser = user ?? { name: t("nav.myAccount"), email: "", initials: "AR" };
 
@@ -79,23 +79,7 @@ export function AccountHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t("nav.changeLanguage")} title={t("common.language")}>
-                <Languages />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-36 rounded-xl p-1">
-              {(["fr", "en"] as const).map((option) => (
-                <DropdownMenuItem key={option} onClick={() => setLanguage(option)}>
-                  <span className={language === option ? "font-bold text-primary" : "font-bold"}>
-                    {option.toUpperCase()}
-                  </span>
-                  {option === "fr" ? t("common.french") : t("common.english")}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <LanguageSwitch />
           <ThemeToggle />
           <Link
             to="/favoris"
