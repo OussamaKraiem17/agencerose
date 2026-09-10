@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft, FilePenLine, Plus } from "lucide-react";
@@ -195,6 +195,9 @@ function DeposerUneAnnonce() {
   const { propertyId: requestedPropertyId, mode } = Route.useSearch();
   const { user, openAuth } = useApp();
   const { language, setLanguage, t } = useI18n();
+  const navigate = useNavigate();
+  const isInternalUser = Boolean(user?.isInternal);
+  const isAdmin = user?.internalRole === "ADMIN" || user?.internalRole === "SUPER_ADMIN";
   const [current, setCurrent] = useState(0);
   const [done, setDone] = useState(false);
   const [submittedStatus, setSubmittedStatus] = useState<string>("PENDING_VERIFICATION");
@@ -211,7 +214,12 @@ function DeposerUneAnnonce() {
   }, [user, openAuth]);
 
   useEffect(() => {
-    if (!user) {
+    if (!user?.isInternal) return;
+    void navigate({ to: isAdmin ? "/admin" : "/crm/publier-bien", replace: true });
+  }, [isAdmin, navigate, user]);
+
+  useEffect(() => {
+    if (!user || user.isInternal) {
       setIsLoadingDraft(false);
       return;
     }
@@ -502,10 +510,14 @@ function DeposerUneAnnonce() {
     }
   };
 
-  if (!user) {
+  if (!user || isInternalUser) {
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
-        <p>{t("Vous devez être connecté pour déposer une annonce.")}</p>
+        <p>
+          {isInternalUser
+            ? t("Redirection vers votre espace de publication...")
+            : t("Vous devez être connecté pour déposer une annonce.")}
+        </p>
       </main>
     );
   }

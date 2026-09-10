@@ -756,6 +756,7 @@ const staticTranslations: Record<string, string> = {
   "Indiquez votre numéro de téléphone.": "Enter your phone number.",
   "Indiquez votre numéro WhatsApp.": "Enter your WhatsApp number.",
   "Indiquez votre adresse e-mail.": "Enter your email address.",
+  "Redirection vers votre espace de publication...": "Redirecting to your publishing workspace...",
   "Mes favoris": "My favorites",
   "Chargement…": "Loading…",
   "Vous n'avez pas encore de favoris": "You do not have any favorites yet",
