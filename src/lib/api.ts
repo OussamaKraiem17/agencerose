@@ -2039,7 +2039,8 @@ export async function createCrmPublishedProperty(
 }
 
 export function updateCrmProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
-  return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties/${propertyId}`, {
+  const id = requirePropertyId(propertyId);
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -2047,8 +2048,9 @@ export function updateCrmProperty(propertyId: string, payload: Partial<PropertyD
 }
 
 export function archiveCrmProperty(propertyId: string, reason?: string) {
+  const id = requirePropertyId(propertyId);
   return authFetch<{ id: string; status: string }>(
-    `${apiUrl}/crm/internal/properties/${propertyId}/archive`,
+    `${apiUrl}/crm/internal/properties/${id}/archive`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2058,10 +2060,16 @@ export function archiveCrmProperty(propertyId: string, reason?: string) {
 }
 
 export function deleteCrmProperty(propertyId: string) {
-  return authFetch<{ deleted: boolean; id: string }>(
-    `${apiUrl}/crm/internal/properties/${propertyId}`,
-    { method: "DELETE" },
-  );
+  const id = requirePropertyId(propertyId);
+  return authFetch<{ deleted: boolean; id: string }>(`${apiUrl}/crm/internal/properties/${id}`, {
+    method: "DELETE",
+  });
+}
+
+function requirePropertyId(propertyId: string) {
+  const id = String(propertyId ?? "").trim();
+  if (!id) throw new Error("Identifiant du bien introuvable");
+  return encodeURIComponent(id);
 }
 
 export async function getMyPropertyDrafts() {
