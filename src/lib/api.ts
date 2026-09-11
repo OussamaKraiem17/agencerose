@@ -376,10 +376,10 @@ export function submitEstimationRequest(payload: {
   form.append("details", JSON.stringify(payload.details));
   for (const image of (payload.images ?? []).slice(0, 5)) form.append("images", image);
   return apiFetch(`${apiUrl}/estimation-requests`, {
-      method: "POST",
-      headers: { Accept: "application/json" },
-      body: form,
-    }).then((response) => parseApiResponse<{ id: string; status: string }>(response));
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body: form,
+  }).then((response) => parseApiResponse<{ id: string; status: string }>(response));
 }
 
 const LEGACY_ACCESS_TOKEN_KEY = "immo-rose:accessToken";
@@ -2028,12 +2028,40 @@ export async function createProperty(payload: PropertyDraftPayload) {
   });
 }
 
-export async function createCrmPublishedProperty(payload: PropertyDraftPayload & { reference: string }) {
+export async function createCrmPublishedProperty(
+  payload: PropertyDraftPayload & { reference: string },
+) {
   return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+}
+
+export function updateCrmProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
+  return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties/${propertyId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function archiveCrmProperty(propertyId: string, reason?: string) {
+  return authFetch<{ id: string; status: string }>(
+    `${apiUrl}/crm/internal/properties/${propertyId}/archive`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+  );
+}
+
+export function deleteCrmProperty(propertyId: string) {
+  return authFetch<{ deleted: boolean; id: string }>(
+    `${apiUrl}/crm/internal/properties/${propertyId}`,
+    { method: "DELETE" },
+  );
 }
 
 export async function getMyPropertyDrafts() {
@@ -2615,19 +2643,33 @@ export type AdminEstimationRequest = {
   email: string;
   phone: string;
   details: EstimationRequestDetails;
-  images: Array<{ key: string; url: string; originalName?: string; size?: number; mimeType?: string }>;
+  images: Array<{
+    key: string;
+    url: string;
+    originalName?: string;
+    size?: number;
+    mimeType?: string;
+  }>;
   status: EstimationRequestStatus;
   adminNotes?: string | null;
   createdAt: string;
   updatedAt: string;
   user?: { id: string; firstName: string; lastName: string; email?: string | null } | null;
-  assignedTo?: { id: string; firstName: string; lastName: string; email?: string | null; internalRole?: string | null } | null;
+  assignedTo?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email?: string | null;
+    internalRole?: string | null;
+  } | null;
 };
 
 export function getAdminEstimationRequests(status?: EstimationRequestStatus) {
   const url = new URL(`${apiUrl}/estimation-requests/admin`);
   if (status) url.searchParams.set("status", status);
-  return authFetch<{ items: AdminEstimationRequest[]; total: number; pending: number }>(url.toString());
+  return authFetch<{ items: AdminEstimationRequest[]; total: number; pending: number }>(
+    url.toString(),
+  );
 }
 
 export function getCrmEstimationRequests(status?: EstimationRequestStatus) {
@@ -2648,14 +2690,24 @@ export function updateCrmEstimationRequest(
 }
 
 export function getAdminEstimationAssignees() {
-  return authFetch<Array<{ id: string; firstName: string; lastName: string; email?: string | null; internalRole?: string | null }>>(
-    `${apiUrl}/estimation-requests/admin/assignees`,
-  );
+  return authFetch<
+    Array<{
+      id: string;
+      firstName: string;
+      lastName: string;
+      email?: string | null;
+      internalRole?: string | null;
+    }>
+  >(`${apiUrl}/estimation-requests/admin/assignees`);
 }
 
 export function updateAdminEstimationRequest(
   id: string,
-  payload: { status?: EstimationRequestStatus; assignedToId?: string | null; adminNotes?: string | null },
+  payload: {
+    status?: EstimationRequestStatus;
+    assignedToId?: string | null;
+    adminNotes?: string | null;
+  },
 ) {
   return authFetch<AdminEstimationRequest>(`${apiUrl}/estimation-requests/admin/${id}`, {
     method: "PATCH",
