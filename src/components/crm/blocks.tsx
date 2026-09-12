@@ -158,9 +158,9 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   );
 }
 
-export function Td({ children, className }: { children?: ReactNode; className?: string | undefined }) {
+export function Td({ children, className, ...props }: HTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td className={cn("border-b border-border/70 px-3 py-2 align-middle", className)}>
+    <td className={cn("border-b border-border/70 px-3 py-2 align-middle", className)} {...props}>
       {children}
     </td>
   );
