@@ -98,6 +98,7 @@ const NAV_SECTIONS = [
       },
       { label: "Locations corporate", to: "/contact" },
       { label: "Guide de la location", to: "/articles", search: { category: "LOCATION" } },
+      { label: "Déposer une annonce", to: "/deposer-une-annonce" },
     ],
   },
   {

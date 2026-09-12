@@ -66,7 +66,11 @@ const CONTACTS = [
     href: "https://wa.me/243845334441",
     external: true,
   },
-  { icon: Mail, label: "info@agenceroserdc.com", href: "mailto:info@agenceroserdc.com" },
+  {
+    icon: Mail,
+    label: "marketing@agenceroserdc.com",
+    href: "mailto:marketing@agenceroserdc.com",
+  },
 ];
 
 const footerLinkClass = "text-sm text-ink-foreground/65 transition-colors hover:text-primary";
