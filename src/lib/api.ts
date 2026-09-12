@@ -62,6 +62,28 @@ export interface Property {
   publishedAt: string;
   description: string;
   currency: "USD" | "CDF";
+  propertyTypeValue?: SearchPropertiesParams["type"];
+  transactionTypeValue?: SearchPropertiesParams["transactionType"];
+  pricePeriod?: string | null;
+  negotiable?: boolean | null;
+  virtualTour?: boolean | null;
+  availableImmediately?: boolean | null;
+  hidePrice?: boolean | null;
+  gesClass?: Property["energy"] | null;
+  landArea?: number | null;
+  province?: string | null;
+  commune?: string | null;
+  neighborhood?: string | null;
+  avenue?: string | null;
+  landmark?: string | null;
+  exactLocationConsent?: boolean | null;
+  agentId?: string | null;
+  lotId?: string | null;
+  qualityScore?: number | null;
+  duplicateOfId?: string | null;
+  withdrawnAt?: string | null;
+  withdrawalReason?: string | null;
+  status?: string | null;
   yearBuilt?: number | null;
   condition?: string | null;
   agency?: {
@@ -177,6 +199,20 @@ type RawProperty = {
   createdAt?: string;
   description?: string;
   currency?: string;
+  pricePeriod?: string | null;
+  negotiable?: boolean | null;
+  virtualTour?: boolean | null;
+  availableImmediately?: boolean | null;
+  hidePrice?: boolean | null;
+  gesClass?: Property["energy"] | null;
+  exactLocationConsent?: boolean | null;
+  agentId?: string | null;
+  lotId?: string | null;
+  qualityScore?: number | null;
+  duplicateOfId?: string | null;
+  withdrawnAt?: string | null;
+  withdrawalReason?: string | null;
+  status?: string | null;
   yearBuilt?: number | null;
   condition?: string | null;
   agency?: {
@@ -264,8 +300,8 @@ export function normalizeProperty(raw: RawProperty): Property {
     id: raw.id,
     reference: raw.reference ?? raw.id,
     title: raw.title ?? "Bien immobilier",
-    transaction: transactionMap[raw.transactionType] ?? "vente",
-    type: typeMap[raw.type] ?? "Autre",
+    transaction: raw.transactionType ? transactionMap[raw.transactionType] ?? "vente" : "vente",
+    type: raw.type ? typeMap[raw.type] ?? "Autre" : "Autre",
     price,
     surface,
     rooms,
@@ -289,6 +325,28 @@ export function normalizeProperty(raw: RawProperty): Property {
     publishedAt: raw.publishedAt ?? raw.createdAt ?? new Date().toISOString(),
     description: raw.description ?? "Description indisponible",
     currency: raw.currency === "CDF" ? "CDF" : "USD",
+    propertyTypeValue: raw.type as SearchPropertiesParams["type"] | undefined,
+    transactionTypeValue: raw.transactionType as SearchPropertiesParams["transactionType"] | undefined,
+    pricePeriod: raw.pricePeriod,
+    negotiable: raw.negotiable,
+    virtualTour: raw.virtualTour,
+    availableImmediately: raw.availableImmediately,
+    hidePrice: raw.hidePrice,
+    gesClass: raw.gesClass,
+    landArea: raw.landArea != null ? Number(raw.landArea) : null,
+    province: raw.province,
+    commune: raw.commune,
+    neighborhood: raw.neighborhood,
+    avenue: raw.avenue,
+    landmark: raw.landmark,
+    exactLocationConsent: raw.exactLocationConsent,
+    agentId: raw.agent?.id ?? raw.agentId,
+    lotId: raw.lotId,
+    qualityScore: raw.qualityScore,
+    duplicateOfId: raw.duplicateOfId,
+    withdrawnAt: raw.withdrawnAt,
+    withdrawalReason: raw.withdrawalReason,
+    status: raw.status,
     yearBuilt: raw.yearBuilt,
     condition: raw.condition,
     agency,
@@ -1975,6 +2033,7 @@ export type PropertyDraftPayload = {
   bedrooms?: number;
   bathrooms?: number;
   yearBuilt?: number;
+  condition?: string;
   amenities?: string[];
   province?: string;
   city?: string;
@@ -1985,6 +2044,14 @@ export type PropertyDraftPayload = {
   latitude?: number;
   longitude?: number;
   exactLocationConsent?: boolean;
+  agencyId?: string;
+  agentId?: string;
+  lotId?: string;
+  qualityScore?: number;
+  duplicateOfId?: string;
+  publishedAt?: string;
+  withdrawnAt?: string;
+  withdrawalReason?: string;
 };
 
 export type PropertyDraftDetails = PropertyDraftPayload & {
@@ -2038,7 +2105,7 @@ export async function createCrmPublishedProperty(
   });
 }
 
-export function updateCrmProperty(propertyId: string, payload: Partial<PropertyDraftPayload>) {
+export function updateCrmProperty(propertyId: string, payload: Record<string, unknown>) {
   const id = requirePropertyId(propertyId);
   return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties/${id}`, {
     method: "PATCH",
