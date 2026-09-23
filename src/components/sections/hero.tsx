@@ -1,23 +1,14 @@
 import { motion } from "motion/react";
 import { BadgeCheck, ChevronDown } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import heroImage from "@/assets/hero.jpg";
 import { SearchBar } from "@/components/search/search-bar";
-import { searchProperties } from "@/lib/api";
 import type { SearchPropertiesParams } from "@/lib/api";
 import { useI18n } from "@/i18n";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams) => void }) {
-  const { language, t } = useI18n();
-  const { data } = useQuery({
-    queryKey: ["verified-properties-count", language],
-    queryFn: () => searchProperties({ page: 1, limit: 1, isVerified: true }),
-    staleTime: 1000 * 60 * 5,
-    retry: false,
-  });
-  const verifiedCount = data?.total;
+  const { t } = useI18n();
   return (
     <section id="top" className="relative isolate min-h-[92vh] overflow-hidden">
       <motion.img
@@ -40,7 +31,7 @@ export function Hero({ onSearch }: { onSearch?: (params: SearchPropertiesParams)
           className="inline-flex w-fit items-center gap-2 rounded-full border border-ink-foreground/20 bg-ink-foreground/10 px-3.5 py-1.5 text-xs font-semibold text-ink-foreground backdrop-blur-md"
         >
           <BadgeCheck className="size-3.5 text-primary" />
-          {verifiedCount ?? "..."} {t("home.verifiedListings")}
+          {t("home.heroBadge")}
         </motion.span>
 
         <motion.h1

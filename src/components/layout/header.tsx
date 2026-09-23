@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Bell,
   Building2,
   Heart,
   Menu,
@@ -32,6 +31,17 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n";
 
+const PromoterRequestDialog = lazy(() =>
+  import("@/components/requests/promoter-request-dialog").then((module) => ({
+    default: module.PromoterRequestDialog,
+  })),
+);
+const AgencyRequestDialog = lazy(() =>
+  import("@/components/requests/agency-request-dialog").then((module) => ({
+    default: module.AgencyRequestDialog,
+  })),
+);
+
 const NAV_LABEL_KEYS: Record<string, string> = {
   ACHETER: "nav.buy",
   "Maisons & villas": "nav.houses",
@@ -42,9 +52,6 @@ const NAV_LABEL_KEYS: Record<string, string> = {
   LOUER: "nav.rent",
   "Biens à louer": "nav.rentals",
   "Meublés": "nav.furnished",
-  "Longue durée": "nav.longTerm",
-  "Bureaux & commerces": "nav.offices",
-  "Locations corporate": "nav.corporate",
   "Guide de la location": "nav.rentGuide",
   VENDRE: "nav.sell",
   "Estimer mon bien": "nav.estimate",
@@ -56,6 +63,10 @@ const NAV_LABEL_KEYS: Record<string, string> = {
   "Simuler mon financement": "nav.finance",
   "Calculer ma capacité": "nav.capacity",
   "Partenaires financiers": "nav.partners",
+  "QUI ÊTES-VOUS ?": "nav.whoAreYou",
+  Propriétaire: "nav.owner",
+  Agence: "nav.agency",
+  Promoteur: "nav.promoter",
 };
 
 const NAV_SECTIONS = [
@@ -65,7 +76,7 @@ const NAV_SECTIONS = [
       {
         label: "Maisons & villas",
         to: "/proprietes",
-        search: { transactionType: "SALE", types: ["HOUSE", "VILLA"] },
+        search: { transactionType: "SALE", types: ["HOUSE", "VILLA"] as ("HOUSE" | "VILLA")[] },
       },
       {
         label: "Appartements",
@@ -87,16 +98,9 @@ const NAV_SECTIONS = [
       {
         label: "Biens à louer",
         to: "/proprietes",
-        search: { transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"] },
+        search: { transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"] as ("RENTAL_LONG" | "RENTAL_SHORT")[] },
       },
       { label: "Meublés", to: "/proprietes", search: { transactionType: "RENTAL_SHORT" } },
-      { label: "Longue durée", to: "/proprietes", search: { transactionType: "RENTAL_LONG" } },
-      {
-        label: "Bureaux & commerces",
-        to: "/proprietes",
-        search: { transactionType: "RENTAL_LONG", types: ["OFFICE", "COMMERCIAL"] },
-      },
-      { label: "Locations corporate", to: "/contact" },
       { label: "Guide de la location", to: "/articles", search: { category: "LOCATION" } },
       { label: "Déposer une annonce", to: "/deposer-une-annonce" },
     ],
@@ -116,24 +120,22 @@ const NAV_SECTIONS = [
       { label: "Préparer mon dossier", to: "/contact" },
     ],
   },
-] as const;
-
-const NOTIFICATIONS = [
   {
-    id: 1,
-    title: "Nouvelle annonce à Ngaliema",
-    body: "Villa 5 chambres — 720 000 $",
-    time: "il y a 12 min",
+    label: "QUI ÊTES-VOUS ?",
+    items: [
+      { label: "Propriétaire", action: "owner" },
+      { label: "Agence", action: "agency" },
+      { label: "Promoteur", action: "promoter" },
+    ],
   },
-  { id: 2, title: "Baisse de prix", body: "Penthouse Gombe : −25 000 $", time: "il y a 3 h" },
-  { id: 3, title: "Visite confirmée", body: "Samedi 14h — Limete Résidentiel", time: "hier" },
-];
+] as const;
 
 export function Header({ solid = false }: { solid?: boolean }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileSection, setMobileSection] = useState<string | null>(null);
+  const [requestForm, setRequestForm] = useState<"agency" | "promoter" | null>(null);
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -165,6 +167,17 @@ export function Header({ solid = false }: { solid?: boolean }) {
         search: { propertyId: undefined, mode: "new" },
       }),
     );
+  };
+
+  const openProfile = (profile: "owner" | "agency" | "promoter") => {
+    setActiveMenu(null);
+    setMobileOpen(false);
+    setMobileSection(null);
+    if (profile === "owner") {
+      goToDeposit();
+      return;
+    }
+    requireAuth(() => setRequestForm(profile));
   };
 
   const handleSignOut = () => {
@@ -227,7 +240,16 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     </p>
                     <div className="grid gap-0.5">
                       {section.items.map((item) =>
-                        "search" in item ? (
+                        "action" in item ? (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => openProfile(item.action)}
+                            className="rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-accent hover:text-primary"
+                          >
+                            {navLabel(item.label)}
+                          </button>
+                        ) : "search" in item ? (
                           <Link
                             key={item.label}
                             to={item.to}
@@ -259,41 +281,6 @@ export function Header({ solid = false }: { solid?: boolean }) {
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
           <LanguageSwitch inverted={onDark} />
           <ThemeToggle inverted={onDark} />
-
-          {!isInternalUser ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="iconSm"
-                  aria-label={t("nav.notifications")}
-                  className={cn(
-                    "relative hidden sm:inline-flex",
-                    onDark &&
-                      "text-ink-foreground hover:bg-ink-foreground/15 hover:text-ink-foreground",
-                  )}
-                >
-                  <Bell />
-                  <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-primary ring-2 ring-surface" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-80 rounded-2xl p-2">
-                <DropdownMenuLabel className="px-3 py-2 text-sm font-bold">
-                  {t("nav.recentActivity")}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {NOTIFICATIONS.map((n) => (
-                  <DropdownMenuItem key={n.id} className="cursor-pointer rounded-xl px-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">{n.title}</p>
-                      <p className="truncate text-xs text-muted-foreground">{n.body}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">{n.time}</p>
-                    </div>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : null}
 
           {!isInternalUser ? (
             <Button
@@ -477,7 +464,16 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       {mobileSection === section.label ? (
                         <div className="mb-2 grid gap-0.5 pl-3">
                           {section.items.map((item) =>
-                            "search" in item ? (
+                            "action" in item ? (
+                              <button
+                                key={item.label}
+                                type="button"
+                                onClick={() => openProfile(item.action)}
+                                className="rounded-lg px-4 py-2.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-primary"
+                              >
+                                {navLabel(item.label)}
+                              </button>
+                            ) : "search" in item ? (
                               <Link
                                 key={item.label}
                                 to={item.to}
@@ -589,6 +585,13 @@ export function Header({ solid = false }: { solid?: boolean }) {
           />
         ) : null}
       </AnimatePresence>
+      <Suspense fallback={null}>
+        {requestForm === "promoter" ? (
+          <PromoterRequestDialog onOpenChange={(open) => !open && setRequestForm(null)} />
+        ) : requestForm === "agency" ? (
+          <AgencyRequestDialog onOpenChange={(open) => !open && setRequestForm(null)} />
+        ) : null}
+      </Suspense>
     </header>
   );
 }

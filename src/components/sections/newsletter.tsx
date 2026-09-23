@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Apple, ArrowRight, BellRing, Smartphone } from "lucide-react";
+import { Apple, ArrowRight, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +28,7 @@ export function Newsletter() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="relative isolate overflow-hidden rounded-3xl bg-ink p-8 text-ink-foreground sm:p-12">
             <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/25 blur-3xl" />
-            <span className="grid size-12 place-items-center rounded-xl bg-primary text-primary-foreground">
-              <BellRing className="size-5" />
-            </span>
-            <h2 className="mt-6 max-w-md text-3xl font-extrabold leading-tight">
+            <h2 className="max-w-md text-3xl font-extrabold leading-tight">
               {t("newsletter.title")}
             </h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-foreground/65">

@@ -783,6 +783,28 @@ export function rejectAdminCommissionnaireRequest(userId: string) {
   });
 }
 
+export type AgencyRequestPayload = {
+  name: string;
+  rccm: string;
+  address: string;
+  publicPhone: string;
+  publicEmail: string;
+  description: string;
+  zones: string[];
+  websiteUrl?: string;
+};
+
+export function submitAgencyRequest(payload: AgencyRequestPayload) {
+  return authFetch<{ id: string; name: string; partnershipStatus: "PENDING" }>(
+    `${apiUrl}/agencies/partnership-requests`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
 export type AgencyContext = {
   agency: {
     id: string;

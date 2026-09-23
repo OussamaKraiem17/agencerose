@@ -12,11 +12,11 @@ import {
   CalendarClock,
   ClipboardList,
   ScrollText,
-  Bell,
   Settings,
   Newspaper,
   BadgeCheck,
   MessageSquare,
+  type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboard, getCurrentUser } from "@/lib/api";
@@ -26,7 +26,7 @@ import logoWhite from "@/assets/brand/logo-white.png";
 type Item = {
   to: string;
   label: string;
-  icon: typeof Bell;
+  icon: LucideIcon;
   badge?: number;
 };
 
@@ -116,7 +116,6 @@ export function AdminSidebar() {
       </div>
 
       <div className="mx-3 mb-3 flex items-center gap-2 rounded-xl border border-primary/20 bg-accent px-3 py-2">
-        <Bell className="size-4 text-primary" />
         <span className="text-[11px] font-medium leading-tight text-accent-foreground">
           {pending} annonce{pending === 1 ? "" : "s"} en attente
         </span>
