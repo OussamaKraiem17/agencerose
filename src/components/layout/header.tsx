@@ -12,7 +12,7 @@ import {
   Settings,
   ChevronDown,
 } from "lucide-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -139,6 +139,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
   const { user, favorites, openAuth, signOut, requireAuth } = useApp();
   const { t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isHomePage = location.pathname === "/";
   const navLabel = (label: string) => t(NAV_LABEL_KEYS[label] ?? label);
 
   useEffect(() => {
@@ -400,13 +402,15 @@ export function Header({ solid = false }: { solid?: boolean }) {
               >
                 {t("nav.login")}
               </Button>
-              <Button
-                variant={onDark ? "onDark" : "outline"}
-                size="sm"
-                onClick={() => openAuth("register")}
-              >
-                {t("nav.register")}
-              </Button>
+              {!isHomePage ? (
+                <Button
+                  variant={onDark ? "onDark" : "outline"}
+                  size="sm"
+                  onClick={() => openAuth("register")}
+                >
+                  {t("nav.register")}
+                </Button>
+              ) : null}
             </div>
           )}
 
@@ -518,16 +522,18 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       >
                         {t("nav.login")}
                       </Button>
-                      <Button
-                        variant="soft"
-                        className="w-full"
-                        onClick={() => {
-                          setMobileOpen(false);
-                          openAuth("register");
-                        }}
-                      >
-                        {t("nav.createAccount")}
-                      </Button>
+                      {!isHomePage ? (
+                        <Button
+                          variant="soft"
+                          className="w-full"
+                          onClick={() => {
+                            setMobileOpen(false);
+                            openAuth("register");
+                          }}
+                        >
+                          {t("nav.createAccount")}
+                        </Button>
+                      ) : null}
                     </>
                   ) : null}
                   {user?.isAgencyMember || user?.isInternal ? (
