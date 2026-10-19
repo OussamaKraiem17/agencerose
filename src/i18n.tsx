@@ -287,6 +287,109 @@ const fr: Messages = {
   "map.exitFullscreen": "Quitter le plein écran",
   "map.fullscreen": "Afficher en plein écran",
   "map.rooms": "pièces",
+  "1. Informations du partenaire": "1. Informations du partenaire",
+  "Ces coordonnées identifient la personne qui autorise la commercialisation.":
+    "Ces coordonnées identifient la personne qui autorise la commercialisation.",
+  "Nom complet": "Nom complet",
+  "Agence / société": "Agence / société",
+  "Téléphone / WhatsApp": "Téléphone / WhatsApp",
+  Rôle: "Rôle",
+  "Agent immobilier": "Agent immobilier",
+  Commissionnaire: "Commissionnaire",
+  Agence: "Agence",
+  "Représentant du propriétaire": "Représentant du propriétaire",
+  "2. Informations du bien": "2. Informations du bien",
+  "Vérifiez les informations déjà saisies dans les étapes précédentes.":
+    "Vérifiez les informations déjà saisies dans les étapes précédentes.",
+  "Type et transaction": "Type et transaction",
+  "Surface et chambres": "Surface et chambres",
+  Prestations: "Prestations",
+  "Aucune prestation renseignée": "Aucune prestation renseignée",
+  "Transports à proximité": "Transports à proximité",
+  "Écoles à proximité": "Écoles à proximité",
+  "Commerces à proximité": "Commerces à proximité",
+  "Espaces verts": "Espaces verts",
+  "Prix et disponibilité": "Prix et disponibilité",
+  "Surface non renseignée": "Surface non renseignée",
+  "Prix non renseigné": "Prix non renseigné",
+  "Disponibilité à confirmer": "Disponibilité à confirmer",
+  "Description non renseignée": "Description non renseignée",
+  "photo(s)": "photo(s)",
+  "vidéo(s)": "vidéo(s)",
+  "Nom de l’immeuble ou de la résidence": "Nom de l’immeuble ou de la résidence",
+  "Pour modifier les autres informations du bien, retournez aux étapes précédentes.":
+    "Pour modifier les autres informations du bien, retournez aux étapes précédentes.",
+  "3. Canaux de commercialisation autorisés": "3. Canaux de commercialisation autorisés",
+  "Cochez chaque canal sur lequel Agence Rose est autorisée à diffuser l'annonce.":
+    "Cochez chaque canal sur lequel Agence Rose est autorisée à diffuser l'annonce.",
+  "Site web Agence Rose": "Site web Agence Rose",
+  "Instagram et réseaux sociaux": "Instagram et réseaux sociaux",
+  "Publicité digitale": "Publicité digitale",
+  "Portails immobiliers": "Portails immobiliers",
+  "WhatsApp aux clients potentiels": "WhatsApp aux clients potentiels",
+  "Propositions et brochures clients": "Propositions et brochures clients",
+  "Visibilité publique du bien": "Visibilité publique du bien",
+  "Agence Rose peut-elle afficher publiquement le nom de l’immeuble ?":
+    "Agence Rose peut-elle afficher publiquement le nom de l’immeuble ?",
+  "Visibilité de l’adresse": "Visibilité de l’adresse",
+  "Adresse complète publiable": "Adresse complète publiable",
+  "L'adresse complète et le repère précis peuvent être affichés.":
+    "L'adresse complète et le repère précis peuvent être affichés.",
+  "Quartier ou zone uniquement": "Quartier ou zone uniquement",
+  "Le quartier peut être affiché, sans rue ni position précise.":
+    "Le quartier peut être affiché, sans rue ni position précise.",
+  "Adresse confidentielle": "Adresse confidentielle",
+  "La commune, le quartier et l'adresse ne seront pas affichés.":
+    "La commune, le quartier et l'adresse ne seront pas affichés.",
+  "DÉCLARATION ET AUTORISATION": "DÉCLARATION ET AUTORISATION",
+  "Cette déclaration est obligatoire pour envoyer le bien à Agence Rose.":
+    "Cette déclaration est obligatoire pour envoyer le bien à Agence Rose.",
+  "Que je suis autorisé(e) par le propriétaire du bien ou son représentant dûment habilité à proposer ce bien à la vente ou à la location.":
+    "Que je suis autorisé(e) par le propriétaire du bien ou son représentant dûment habilité à proposer ce bien à la vente ou à la location.",
+  "Que j’ai obtenu les autorisations nécessaires pour transmettre à Agence Rose les informations, photographies et/ou vidéos relatives au bien.":
+    "Que j’ai obtenu les autorisations nécessaires pour transmettre à Agence Rose les informations, photographies et/ou vidéos relatives au bien.",
+  "Que j’autorise Agence Rose à utiliser et diffuser ces éléments exclusivement dans le cadre de la commercialisation du bien, selon les canaux de diffusion que j’ai sélectionnés dans ce formulaire.":
+    "Que j’autorise Agence Rose à utiliser et diffuser ces éléments exclusivement dans le cadre de la commercialisation du bien, selon les canaux de diffusion que j’ai sélectionnés dans ce formulaire.",
+  "Que je dispose des droits ou autorisations nécessaires concernant les photographies, vidéos et autres contenus transmis et que leur utilisation par Agence Rose à des fins de commercialisation ne porte pas, à ma connaissance, atteinte aux droits d’un tiers.":
+    "Que je dispose des droits ou autorisations nécessaires concernant les photographies, vidéos et autres contenus transmis et que leur utilisation par Agence Rose à des fins de commercialisation ne porte pas, à ma connaissance, atteinte aux droits d’un tiers.",
+  "Que les informations communiquées concernant le bien sont, à ma connaissance, exactes et à jour.":
+    "Que les informations communiquées concernant le bien sont, à ma connaissance, exactes et à jour.",
+  "Je m’engage à informer Agence Rose sans délai si le bien n’est plus disponible, si les conditions de commercialisation changent ou si l’autorisation du propriétaire est retirée.":
+    "Je m’engage à informer Agence Rose sans délai si le bien n’est plus disponible, si les conditions de commercialisation changent ou si l’autorisation du propriétaire est retirée.",
+  "Je comprends qu’Agence Rose peut demander, si nécessaire, une confirmation ou un justificatif supplémentaire de mon autorisation à commercialiser le bien.":
+    "Je comprends qu’Agence Rose peut demander, si nécessaire, une confirmation ou un justificatif supplémentaire de mon autorisation à commercialiser le bien.",
+  "Je confirme l’exactitude de ces déclarations et autorise Agence Rose à commercialiser ce bien selon les choix ci-dessus.":
+    "Je confirme l’exactitude de ces déclarations et autorise Agence Rose à commercialiser ce bien selon les choix ci-dessus.",
+  "Vous devez cocher cette case avant de pouvoir envoyer votre annonce.":
+    "Vous devez cocher cette case avant de pouvoir envoyer votre annonce.",
+  "Votre accord sera enregistré avec la date et la version de la déclaration.":
+    "Votre accord sera enregistré avec la date et la version de la déclaration.",
+  "Indiquez le nom complet du partenaire.": "Indiquez le nom complet du partenaire.",
+  "Indiquez un numéro de téléphone ou WhatsApp valide.":
+    "Indiquez un numéro de téléphone ou WhatsApp valide.",
+  "Indiquez une adresse e-mail valide.": "Indiquez une adresse e-mail valide.",
+  "Choisissez au moins un canal de diffusion.": "Choisissez au moins un canal de diffusion.",
+  "Acceptez la déclaration et l'autorisation pour continuer.":
+    "Acceptez la déclaration et l'autorisation pour continuer.",
+  "Photos JPEG, PNG ou WebP (10 Mo max) ; vidéos MP4, WebM ou MOV (50 Mo max).":
+    "Photos JPEG, PNG ou WebP (10 Mo max) ; vidéos MP4, WebM ou MOV (50 Mo max).",
+  "Choisir des photos ou vidéos": "Choisir des photos ou vidéos",
+  "Certains fichiers ne sont pas pris en charge ou dépassent la taille maximale.":
+    "Certains fichiers ne sont pas pris en charge ou dépassent la taille maximale.",
+  "Vidéo du bien": "Vidéo du bien",
+  Vidéo: "Vidéo",
+  "la vidéo": "la vidéo",
+  Retirer: "Retirer",
+  Photo: "Photo",
+  "Autorisation marketing": "Autorisation marketing",
+  "Autorisation de commercialisation": "Autorisation de commercialisation",
+  "Vérifiez les informations du bien, choisissez les canaux de diffusion et confirmez votre autorisation.":
+    "Vérifiez les informations du bien, choisissez les canaux de diffusion et confirmez votre autorisation.",
+  "Envoyer l’annonce": "Envoyer l’annonce",
+  "fichier(s) ajouté(s)": "fichier(s) ajouté(s)",
+  "photo(s) ajoutée(s)": "photo(s) ajoutée(s)",
+  "E-mail": "E-mail",
+  Autre: "Autre",
 };
 
 const en: Messages = {
@@ -716,7 +819,6 @@ const en: Messages = {
     "The first photo will be used as the main image.",
   "Certains fichiers sont invalides ou depassent 20 Mo.": "Some files are invalid or exceed 20 MB.",
   "Televerser un document": "Upload a document",
-  "Envoi en cours...": "Uploading...",
   "Depuis combien de temps exercez-vous et sur quels types de biens ?":
     "How long have you worked in real estate and with which property types?",
   "Impossible de charger le brouillon": "Unable to load the draft",
@@ -744,8 +846,107 @@ const en: Messages = {
   "document(s) ajouté(s)": "document(s) added",
   "Vous devez être connecté pour déposer une annonce.": "You must be logged in to list a property.",
   "Chargement de votre brouillon...": "Loading your draft...",
-  "Retour à l'accueil": "Back to home",
-  "Déposer une annonce": "List a property",
+  "1. Informations du partenaire": "1. Realtor / partner information",
+  "Ces coordonnées identifient la personne qui autorise la commercialisation.":
+    "These details identify the person authorizing the marketing.",
+  "Nom complet": "Full name",
+  "Agence / société": "Agency / company name",
+  "Téléphone / WhatsApp": "Phone / WhatsApp",
+  Rôle: "Role",
+  "Agent immobilier": "Realtor",
+  Commissionnaire: "Commission agent",
+  Agence: "Agency",
+  "Représentant du propriétaire": "Owner representative",
+  "2. Informations du bien": "2. Property information",
+  "Vérifiez les informations déjà saisies dans les étapes précédentes.":
+    "Review the property details already entered in the previous steps.",
+  "Type et transaction": "Property type and transaction",
+  "Surface et chambres": "Area and bedrooms",
+  Prestations: "Amenities",
+  "Aucune prestation renseignée": "No amenities provided",
+  "Transports à proximité": "Nearby transport",
+  "Écoles à proximité": "Nearby schools",
+  "Commerces à proximité": "Nearby shops",
+  "Espaces verts": "Green spaces",
+  "Prix et disponibilité": "Price and availability",
+  "Surface non renseignée": "Area not provided",
+  "Prix non renseigné": "Price not provided",
+  "Disponibilité à confirmer": "Availability to be confirmed",
+  "Description non renseignée": "Description not provided",
+  "photo(s)": "photo(s)",
+  "vidéo(s)": "video(s)",
+  "Nom de l’immeuble ou de la résidence": "Building / residence name",
+  "Pour modifier les autres informations du bien, retournez aux étapes précédentes.":
+    "To edit the other property details, return to the previous steps.",
+  "3. Canaux de commercialisation autorisés": "3. Authorized marketing channels",
+  "Cochez chaque canal sur lequel Agence Rose est autorisée à diffuser l'annonce.":
+    "Select every channel on which Agence Rose may market the property.",
+  "Site web Agence Rose": "Agence Rose website",
+  "Instagram et réseaux sociaux": "Instagram / social media",
+  "Publicité digitale": "Digital advertising",
+  "Portails immobiliers": "Property portals",
+  "WhatsApp aux clients potentiels": "WhatsApp to prospective clients",
+  "Propositions et brochures clients": "Client proposals / brochures",
+  "Visibilité publique du bien": "Public property visibility",
+  "Agence Rose peut-elle afficher publiquement le nom de l’immeuble ?":
+    "May Agence Rose display the building / residence name publicly?",
+  "Visibilité de l’adresse": "Address visibility",
+  "Adresse complète publiable": "Full address may be published",
+  "L'adresse complète et le repère précis peuvent être affichés.":
+    "The full address and precise location may be shown.",
+  "Quartier ou zone uniquement": "Neighborhood / zone only",
+  "Le quartier peut être affiché, sans rue ni position précise.":
+    "The neighborhood may be shown, without the street or precise location.",
+  "Adresse confidentielle": "Keep the address confidential",
+  "La commune, le quartier et l'adresse ne seront pas affichés.":
+    "The commune, neighborhood and address will not be displayed.",
+  "DÉCLARATION ET AUTORISATION": "DECLARATION AND AUTHORIZATION",
+  "Cette déclaration est obligatoire pour envoyer le bien à Agence Rose.":
+    "This declaration is required before submitting the property to Agence Rose.",
+  "Que je suis autorisé(e) par le propriétaire du bien ou son représentant dûment habilité à proposer ce bien à la vente ou à la location.":
+    "I am authorized by the property owner or their duly authorized representative to offer this property for sale or rent.",
+  "Que j’ai obtenu les autorisations nécessaires pour transmettre à Agence Rose les informations, photographies et/ou vidéos relatives au bien.":
+    "I have obtained the necessary permissions to share the property's information, photographs and/or videos with Agence Rose.",
+  "Que j’autorise Agence Rose à utiliser et diffuser ces éléments exclusivement dans le cadre de la commercialisation du bien, selon les canaux de diffusion que j’ai sélectionnés dans ce formulaire.":
+    "I authorize Agence Rose to use and distribute these materials solely to market the property, through the channels selected in this form.",
+  "Que je dispose des droits ou autorisations nécessaires concernant les photographies, vidéos et autres contenus transmis et que leur utilisation par Agence Rose à des fins de commercialisation ne porte pas, à ma connaissance, atteinte aux droits d’un tiers.":
+    "I hold the necessary rights or permissions for the photographs, videos and other materials provided, and to my knowledge their use by Agence Rose for marketing does not infringe any third-party rights.",
+  "Que les informations communiquées concernant le bien sont, à ma connaissance, exactes et à jour.":
+    "To the best of my knowledge, the information provided about the property is accurate and up to date.",
+  "Je m’engage à informer Agence Rose sans délai si le bien n’est plus disponible, si les conditions de commercialisation changent ou si l’autorisation du propriétaire est retirée.":
+    "I will promptly inform Agence Rose if the property is no longer available, the marketing terms change, or the owner's authorization is withdrawn.",
+  "Je comprends qu’Agence Rose peut demander, si nécessaire, une confirmation ou un justificatif supplémentaire de mon autorisation à commercialiser le bien.":
+    "I understand that Agence Rose may request additional confirmation or proof of my authorization to market the property.",
+  "Je confirme l’exactitude de ces déclarations et autorise Agence Rose à commercialiser ce bien selon les choix ci-dessus.":
+    "I confirm these statements are accurate and authorize Agence Rose to market this property as selected above.",
+  "Vous devez cocher cette case avant de pouvoir envoyer votre annonce.":
+    "You must check this box before submitting your listing.",
+  "Votre accord sera enregistré avec la date et la version de la déclaration.":
+    "Your acceptance will be stored with the date and version of this declaration.",
+  "Indiquez le nom complet du partenaire.": "Enter the partner's full name.",
+  "Indiquez un numéro de téléphone ou WhatsApp valide.": "Enter a valid phone or WhatsApp number.",
+  "Indiquez une adresse e-mail valide.": "Enter a valid email address.",
+  "Choisissez au moins un canal de diffusion.": "Select at least one marketing channel.",
+  "Acceptez la déclaration et l'autorisation pour continuer.":
+    "Accept the declaration and authorization to continue.",
+  "Photos JPEG, PNG ou WebP (10 Mo max) ; vidéos MP4, WebM ou MOV (50 Mo max).":
+    "Photos: JPEG, PNG or WebP (10 MB max); videos: MP4, WebM or MOV (50 MB max).",
+  "Choisir des photos ou vidéos": "Choose photos or videos",
+  "Certains fichiers ne sont pas pris en charge ou dépassent la taille maximale.":
+    "Some files are unsupported or exceed the maximum file size.",
+  "Vidéo du bien": "Property video",
+  Vidéo: "Video",
+  "la vidéo": "the video",
+  Retirer: "Remove",
+  Photo: "Photo",
+  "Autorisation marketing": "Marketing authorization",
+  "Autorisation de commercialisation": "Marketing authorization",
+  "Vérifiez les informations du bien, choisissez les canaux de diffusion et confirmez votre autorisation.":
+    "Review the property details, choose the marketing channels, and confirm your authorization.",
+  "Envoyer l’annonce": "Submit listing",
+  "fichier(s) ajouté(s)": "file(s) added",
+  "E-mail": "Email",
+  Autre: "Other",
 };
 
 const dictionaries: Record<SiteLanguage, Messages> = { fr, en };

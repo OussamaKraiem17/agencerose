@@ -19,7 +19,49 @@ export type StepId =
   | "photos"
   | "description"
   | "prix"
-  | "contact";
+  | "contact"
+  | "autorisation";
+
+export type SubmissionPartnerRole =
+  "REALTOR" | "COMMISSIONNAIRE" | "AGENCY" | "OWNER_REPRESENTATIVE" | "OTHER";
+
+export type MarketingChannel =
+  | "WEBSITE"
+  | "SOCIAL_MEDIA"
+  | "DIGITAL_ADVERTISING"
+  | "PROPERTY_PORTALS"
+  | "WHATSAPP"
+  | "CLIENT_BROCHURES";
+
+export type AddressVisibility = "FULL_ADDRESS" | "NEIGHBORHOOD_ONLY" | "CONFIDENTIAL";
+
+export const AUTHORIZATION_DECLARATION = [
+  "Que je suis autorisé(e) par le propriétaire du bien ou son représentant dûment habilité à proposer ce bien à la vente ou à la location.",
+  "Que j’ai obtenu les autorisations nécessaires pour transmettre à Agence Rose les informations, photographies et/ou vidéos relatives au bien.",
+  "Que j’autorise Agence Rose à utiliser et diffuser ces éléments exclusivement dans le cadre de la commercialisation du bien, selon les canaux de diffusion que j’ai sélectionnés dans ce formulaire.",
+  "Que je dispose des droits ou autorisations nécessaires concernant les photographies, vidéos et autres contenus transmis et que leur utilisation par Agence Rose à des fins de commercialisation ne porte pas, à ma connaissance, atteinte aux droits d’un tiers.",
+  "Que les informations communiquées concernant le bien sont, à ma connaissance, exactes et à jour.",
+  "Je m’engage à informer Agence Rose sans délai si le bien n’est plus disponible, si les conditions de commercialisation changent ou si l’autorisation du propriétaire est retirée.",
+  "Je comprends qu’Agence Rose peut demander, si nécessaire, une confirmation ou un justificatif supplémentaire de mon autorisation à commercialiser le bien.",
+];
+
+export interface PropertySubmissionAuthorization {
+  fullName: string;
+  agencyName: string;
+  phone: string;
+  email: string;
+  role: SubmissionPartnerRole;
+  marketingChannels: MarketingChannel[];
+  publicBuildingNameAllowed: boolean;
+  addressVisibility: AddressVisibility;
+  declarationAccepted: boolean;
+}
+
+export interface ListingMedia {
+  id?: string;
+  url: string;
+  type: "PHOTO" | "VIDEO";
+}
 
 export interface StepDefinition {
   id: StepId;
@@ -78,6 +120,13 @@ export const STEPS: StepDefinition[] = [
     title: "Vos coordonnées",
     description: "Comment les acheteurs peuvent-ils vous joindre ?",
   },
+  {
+    id: "autorisation",
+    label: "Autorisation marketing",
+    title: "Autorisation de commercialisation",
+    description:
+      "Vérifiez les informations du bien, choisissez les canaux de diffusion et confirmez votre autorisation.",
+  },
 ];
 
 export interface PropertyType {
@@ -115,17 +164,18 @@ export interface ListingDocument {
 export interface ListingDraft {
   transaction: "vente" | "location";
   propertyType: string;
+  buildingName: string;
   province: string;
   city: string;
   commune: string;
   neighborhood: string;
   avenue: string;
-  latitude?: number;
-  longitude?: number;
-  surfaceArea?: number;
-  bedrooms?: number;
-  bathrooms?: number;
-  yearBuilt?: number;
+  latitude?: number | undefined;
+  longitude?: number | undefined;
+  surfaceArea?: number | undefined;
+  bedrooms?: number | undefined;
+  bathrooms?: number | undefined;
+  yearBuilt?: number | undefined;
   amenities: string[];
   energy: EnergyClass;
   ges: EnergyClass;
@@ -133,7 +183,7 @@ export interface ListingDraft {
   description: string;
   highlights: string;
   features: Record<string, boolean | undefined>;
-  price?: number;
+  price?: number | undefined;
   negotiable?: boolean;
   virtualTour?: boolean;
   availableImmediately?: boolean;
@@ -142,12 +192,27 @@ export interface ListingDraft {
   contactWhatsapp: string;
   contactEmail: string;
   photoUrls: string[];
+  videoUrls: string[];
   documents: ListingDocument[];
+  submissionAuthorization: PropertySubmissionAuthorization;
 }
+
+export const DEFAULT_SUBMISSION_AUTHORIZATION: PropertySubmissionAuthorization = {
+  fullName: "",
+  agencyName: "",
+  phone: "",
+  email: "",
+  role: "REALTOR",
+  marketingChannels: [],
+  publicBuildingNameAllowed: false,
+  addressVisibility: "NEIGHBORHOOD_ONLY",
+  declarationAccepted: false,
+};
 
 export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   transaction: "vente",
   propertyType: "appartement",
+  buildingName: "",
   province: "Kinshasa",
   city: "Kinshasa",
   commune: "",
@@ -164,7 +229,9 @@ export const DEFAULT_LISTING_DRAFT: ListingDraft = {
   contactWhatsapp: "",
   contactEmail: "",
   photoUrls: [],
+  videoUrls: [],
   documents: [],
+  submissionAuthorization: DEFAULT_SUBMISSION_AUTHORIZATION,
 };
 
 export interface ListingValidationIssue {
@@ -174,7 +241,7 @@ export interface ListingValidationIssue {
 
 export function getListingValidationIssues(
   draft: ListingDraft,
-  options: { requireContact?: boolean } = {},
+  options: { requireContact?: boolean; requireAuthorization?: boolean } = {},
 ): ListingValidationIssue[] {
   const description = [draft.description.trim(), draft.highlights.trim()]
     .filter(Boolean)
@@ -207,6 +274,39 @@ export function getListingValidationIssues(
       issues.push({ stepId: "contact", message: "Indiquez votre numéro WhatsApp." });
     if (!draft.contactEmail.trim())
       issues.push({ stepId: "contact", message: "Indiquez votre adresse e-mail." });
+  }
+  if (options.requireAuthorization) {
+    const authorization = draft.submissionAuthorization;
+    if (authorization.fullName.trim().length < 2) {
+      issues.push({
+        stepId: "autorisation",
+        message: "Indiquez le nom complet du partenaire.",
+      });
+    }
+    if (authorization.phone.trim().length < 7) {
+      issues.push({
+        stepId: "autorisation",
+        message: "Indiquez un numéro de téléphone ou WhatsApp valide.",
+      });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorization.email.trim())) {
+      issues.push({
+        stepId: "autorisation",
+        message: "Indiquez une adresse e-mail valide.",
+      });
+    }
+    if (authorization.marketingChannels.length === 0) {
+      issues.push({
+        stepId: "autorisation",
+        message: "Choisissez au moins un canal de diffusion.",
+      });
+    }
+    if (!authorization.declarationAccepted) {
+      issues.push({
+        stepId: "autorisation",
+        message: "Acceptez la déclaration et l'autorisation pour continuer.",
+      });
+    }
   }
   return issues;
 }
@@ -332,7 +432,7 @@ export const PROPERTY_CHARACTERISTICS: Record<string, PropertyCharacteristics> =
 };
 
 export function getPropertyCharacteristics(propertyType: string): PropertyCharacteristics {
-  return PROPERTY_CHARACTERISTICS[propertyType] ?? PROPERTY_CHARACTERISTICS.appartement!;
+  return PROPERTY_CHARACTERISTICS[propertyType] ?? PROPERTY_CHARACTERISTICS["appartement"]!;
 }
 
 export function sanitizePropertyCharacteristics(draft: ListingDraft) {

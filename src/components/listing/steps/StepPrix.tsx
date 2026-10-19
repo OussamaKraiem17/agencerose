@@ -1,14 +1,22 @@
 import { SectionCard } from "@/components/listing/SectionCard";
 import { InputCard, SwitchCard } from "@/components/listing/InputCard";
+import type { ListingDraft } from "@/data/listing";
 
 interface StepPrixProps {
   transaction: "vente" | "location";
-  price?: number;
-  negotiable?: boolean;
-  virtualTour?: boolean;
-  availableImmediately?: boolean;
-  hidePrice?: boolean;
-  onChange: (next: Partial<StepPrixProps>) => void;
+  price?: number | undefined;
+  negotiable?: boolean | undefined;
+  virtualTour?: boolean | undefined;
+  availableImmediately?: boolean | undefined;
+  hidePrice?: boolean | undefined;
+  onChange: (
+    next: Partial<
+      Pick<
+        ListingDraft,
+        "price" | "negotiable" | "virtualTour" | "availableImmediately" | "hidePrice"
+      >
+    >,
+  ) => void;
 }
 
 export function StepPrix({
@@ -51,25 +59,25 @@ export function StepPrix({
           <SwitchCard
             label={isRental ? "Charge négociable" : "Prix négociable"}
             description="Ouvert aux propositions"
-            checked={negotiable}
+            checked={negotiable ?? false}
             onCheckedChange={(value) => onChange({ negotiable: value })}
           />
           <SwitchCard
             label="Visite virtuelle disponible"
             description="Visite 360° du bien"
-            checked={virtualTour}
+            checked={virtualTour ?? false}
             onCheckedChange={(value) => onChange({ virtualTour: value })}
           />
           <SwitchCard
             label="Disponible immédiatement"
             description="Sans délai de préavis"
-            checked={availableImmediately}
+            checked={availableImmediately ?? false}
             onCheckedChange={(value) => onChange({ availableImmediately: value })}
           />
           <SwitchCard
             label={isRental ? "Masquer la charge" : "Masquer le prix"}
             description="Montant communiqué sur demande"
-            checked={hidePrice}
+            checked={hidePrice ?? false}
             onCheckedChange={(value) => onChange({ hidePrice: value })}
           />
         </div>

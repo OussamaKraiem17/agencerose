@@ -198,6 +198,7 @@ type RawProperty = {
   publishedAt?: string | null;
   createdAt?: string;
   description?: string;
+  buildingName?: string | null;
   currency?: string;
   pricePeriod?: string | null;
   negotiable?: boolean | null;
@@ -300,8 +301,8 @@ export function normalizeProperty(raw: RawProperty): Property {
     id: raw.id,
     reference: raw.reference ?? raw.id,
     title: raw.title ?? "Bien immobilier",
-    transaction: raw.transactionType ? transactionMap[raw.transactionType] ?? "vente" : "vente",
-    type: raw.type ? typeMap[raw.type] ?? "Autre" : "Autre",
+    transaction: raw.transactionType ? (transactionMap[raw.transactionType] ?? "vente") : "vente",
+    type: raw.type ? (typeMap[raw.type] ?? "Autre") : "Autre",
     price,
     surface,
     rooms,
@@ -326,7 +327,8 @@ export function normalizeProperty(raw: RawProperty): Property {
     description: raw.description ?? "Description indisponible",
     currency: raw.currency === "CDF" ? "CDF" : "USD",
     propertyTypeValue: raw.type as SearchPropertiesParams["type"] | undefined,
-    transactionTypeValue: raw.transactionType as SearchPropertiesParams["transactionType"] | undefined,
+    transactionTypeValue: raw.transactionType as
+      SearchPropertiesParams["transactionType"] | undefined,
     pricePeriod: raw.pricePeriod,
     negotiable: raw.negotiable,
     virtualTour: raw.virtualTour,
@@ -870,6 +872,7 @@ export type AgencyLocation = {
   phone?: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  exactLocationConsent?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -2039,6 +2042,7 @@ export type PropertyDraftPayload = {
   reference: string;
   title: string;
   description?: string;
+  buildingName?: string | null;
   type: SearchPropertiesParams["type"];
   transactionType: SearchPropertiesParams["transactionType"];
   price: number;
@@ -2080,7 +2084,11 @@ export type PropertyDraftDetails = PropertyDraftPayload & {
   id: string;
   status?: MyPropertyStatus;
   amenities?: string[];
+  contactPhone?: string | null;
+  contactWhatsapp?: string | null;
+  contactEmail?: string | null;
   media?: Array<{ id?: string; type?: string; url?: string; order?: number }>;
+  submissionAuthorization?: PropertySubmissionAuthorizationPayload | null;
   documents?: Array<{
     id?: string;
     type?: string;
@@ -2233,24 +2241,69 @@ export async function updateProperty(propertyId: string, payload: Partial<Proper
   });
 }
 
+export type PropertySubmissionAuthorizationPayload = {
+  fullName: string;
+  agencyName?: string | null;
+  phone: string;
+  email: string;
+  role: "REALTOR" | "COMMISSIONNAIRE" | "AGENCY" | "OWNER_REPRESENTATIVE" | "OTHER";
+  marketingChannels: Array<
+    | "WEBSITE"
+    | "SOCIAL_MEDIA"
+    | "DIGITAL_ADVERTISING"
+    | "PROPERTY_PORTALS"
+    | "WHATSAPP"
+    | "CLIENT_BROCHURES"
+  >;
+  publicBuildingNameAllowed: boolean;
+  addressVisibility: "FULL_ADDRESS" | "NEIGHBORHOOD_ONLY" | "CONFIDENTIAL";
+  declarationAccepted: boolean;
+  declarationVersion?: string;
+  acceptedAt?: string;
+};
+
+export async function getPropertySubmissionAuthorization(propertyId: string) {
+  return authFetch<PropertySubmissionAuthorizationPayload | null>(
+    `${apiUrl}/properties/${encodeURIComponent(propertyId)}/submission-authorization`,
+  );
+}
+
+export async function savePropertySubmissionAuthorization(
+  propertyId: string,
+  payload: PropertySubmissionAuthorizationPayload,
+) {
+  return authFetch<PropertySubmissionAuthorizationPayload>(
+    `${apiUrl}/properties/${encodeURIComponent(propertyId)}/submission-authorization`,
+    {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
 export async function submitPropertyForVerification(propertyId: string) {
   return authFetch<PropertyDraftDetails>(`${apiUrl}/properties/${propertyId}/submit-verification`, {
     method: "POST",
   });
 }
 
-export async function addPropertyMedia(propertyId: string, url: string) {
+export async function addPropertyMedia(
+  propertyId: string,
+  url: string,
+  type: "PHOTO" | "VIDEO" = "PHOTO",
+) {
   return authFetch<{ id: string; url: string }>(`${apiUrl}/properties/${propertyId}/media`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ type: "PHOTO", url }),
+    body: JSON.stringify({ type, url }),
   });
 }
 
 export async function uploadPropertyPhotos(propertyId: string, files: File[]) {
   const formData = new FormData();
   files.forEach((file) => formData.append("files", file));
-  return authFetch<Array<{ id: string; url: string }>>(
+  return authFetch<Array<{ id: string; url: string; type: "PHOTO" | "VIDEO" }>>(
     `${apiUrl}/properties/${propertyId}/media/upload`,
     { method: "POST", body: formData },
   );
@@ -3080,18 +3133,33 @@ export type AdminPropertySubmission = {
   reference: string;
   title: string;
   description?: string | null;
+  buildingName?: string | null;
   type: string;
   transactionType: string;
   status: string;
   price: number | string;
   currency: "USD" | "CDF";
+  pricePeriod?: string | null;
+  negotiable?: boolean;
+  virtualTour?: boolean;
+  availableImmediately?: boolean;
+  hidePrice?: boolean;
+  energyClass?: string | null;
+  gesClass?: string | null;
   surfaceArea?: number | string | null;
   landArea?: number | string | null;
   bedrooms?: number | null;
   bathrooms?: number | null;
+  yearBuilt?: number | null;
+  condition?: string | null;
   city?: string | null;
   commune?: string | null;
   province?: string | null;
+  neighborhood?: string | null;
+  avenue?: string | null;
+  landmark?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   amenities: string[];
   createdAt: string;
   media: Array<{ id: string; type: string; url: string; order: number }>;
@@ -3102,7 +3170,29 @@ export type AdminPropertySubmission = {
     url: string;
     storageKey?: string | null;
     isPrivate: boolean;
+    uploadedAt?: string;
   }>;
+  submissionAuthorization?: {
+    fullName: string;
+    agencyName?: string | null;
+    phone: string;
+    email: string;
+    role: "REALTOR" | "COMMISSIONNAIRE" | "AGENCY" | "OWNER_REPRESENTATIVE" | "OTHER";
+    marketingChannels: Array<
+      | "WEBSITE"
+      | "SOCIAL_MEDIA"
+      | "DIGITAL_ADVERTISING"
+      | "PROPERTY_PORTALS"
+      | "WHATSAPP"
+      | "CLIENT_BROCHURES"
+    >;
+    publicBuildingNameAllowed: boolean;
+    addressVisibility: "FULL_ADDRESS" | "NEIGHBORHOOD_ONLY" | "CONFIDENTIAL";
+    declarationAccepted: boolean;
+    declarationVersion: string;
+    acceptedAt: string;
+    submittedById?: string | null;
+  } | null;
   owner?: {
     user: {
       id: string;

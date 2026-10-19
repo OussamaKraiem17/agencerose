@@ -43,7 +43,7 @@ export function StepNavigation({
           {isSaving ? t("Enregistrement...") : t("Enregistrer le brouillon")}
         </Button>
         <Button onClick={onNext} disabled={isSaving} className="rounded-full px-6">
-          {isLast ? t("Terminer") : t("Continuer")}
+          {isLast ? t("Envoyer l’annonce") : t("Continuer")}
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

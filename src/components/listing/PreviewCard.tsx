@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import placeholderImage from "@/assets/hero.jpg";
 import { useI18n } from "@/i18n";
+import { MediaPreview } from "@/components/listing/MediaPreview";
+import type { PropertyDraftDetails } from "@/lib/api";
 
 const TYPE_LABELS: Record<string, string> = {
   APARTMENT: "property.apartment",
@@ -24,17 +26,18 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 interface PreviewCardProps {
-  property: any;
+  property: PropertyDraftDetails;
 }
 
 export function PreviewCard({ property }: PreviewCardProps) {
   const { t } = useI18n();
-  const photos = Array.isArray(property.media)
-    ? property.media
-        .filter((item: any) => item.type === "PHOTO" && item.url)
-        .map((item: any) => item.url)
+  const media = Array.isArray(property.media)
+    ? property.media.flatMap((item) =>
+        item.url ? [{ url: item.url, type: item.type ?? "PHOTO" }] : [],
+      )
     : [];
-  const images = photos.length > 0 ? photos : [placeholderImage];
+  const gallery = media.length > 0 ? media : [{ url: placeholderImage, type: "PHOTO" }];
+  const mainMedia = gallery[0] ?? { url: placeholderImage, type: "PHOTO" };
   const location = [property.neighborhood, property.commune, property.city, property.province]
     .filter(Boolean)
     .join(", ");
@@ -54,15 +57,17 @@ export function PreviewCard({ property }: PreviewCardProps) {
   return (
     <article className="overflow-hidden rounded-3xl border border-border bg-card shadow-sm">
       <div className="grid gap-1 sm:grid-cols-4 sm:grid-rows-2">
-        <img
-          src={images[0]}
+        <MediaPreview
+          url={mainMedia.url}
+          type={mainMedia.type}
           alt={t("Vue principale du bien")}
           className="h-72 w-full object-cover sm:col-span-2 sm:row-span-2 sm:h-full"
         />
-        {images.slice(1, 5).map((src: string, index: number) => (
-          <img
-            key={`${src}-${index}`}
-            src={src}
+        {gallery.slice(1, 5).map((item, index: number) => (
+          <MediaPreview
+            key={`${item.url}-${index}`}
+            url={item.url}
+            type={item.type}
             alt={`${t("Vue")} ${index + 2} ${t("du bien")}`}
             className="hidden h-40 w-full object-cover sm:block"
           />
@@ -84,7 +89,7 @@ export function PreviewCard({ property }: PreviewCardProps) {
 
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            {t(TYPE_LABELS[property.type] ?? "Bien immobilier")} ·{" "}
+            {t(TYPE_LABELS[property.type ?? "OTHER"] ?? "Bien immobilier")} ·{" "}
             {property.transactionType === "SALE" ? t("listings.sale") : t("listings.rent")}
           </span>
           {location && (
@@ -96,6 +101,9 @@ export function PreviewCard({ property }: PreviewCardProps) {
         </div>
 
         <h1 className="text-2xl font-bold sm:text-3xl">{property.title}</h1>
+        {property.buildingName ? (
+          <p className="mt-1 text-sm text-muted-foreground">{property.buildingName}</p>
+        ) : null}
         <p className="mt-2 text-3xl font-bold text-primary">
           {Number(property.price).toLocaleString("fr-FR")}{" "}
           {property.currency === "CDF" ? "FC" : "$"}

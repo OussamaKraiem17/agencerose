@@ -57,4 +57,32 @@ describe("getListingValidationIssues", () => {
       ),
     ).toEqual([]);
   });
+
+  it("requires a valid marketing authorization before submission", () => {
+    const draft = completeDraft();
+    const missing = getListingValidationIssues(draft, { requireAuthorization: true });
+
+    expect(missing).toEqual(
+      expect.arrayContaining([expect.objectContaining({ stepId: "autorisation" })]),
+    );
+
+    expect(
+      getListingValidationIssues(
+        completeDraft({
+          submissionAuthorization: {
+            fullName: "Partenaire Agence Rose",
+            agencyName: "Agence Rose",
+            phone: "+243 900 000 000",
+            email: "partner@example.com",
+            role: "REALTOR",
+            marketingChannels: ["WEBSITE"],
+            publicBuildingNameAllowed: false,
+            addressVisibility: "NEIGHBORHOOD_ONLY",
+            declarationAccepted: true,
+          },
+        }),
+        { requireAuthorization: true },
+      ),
+    ).toEqual([]);
+  });
 });

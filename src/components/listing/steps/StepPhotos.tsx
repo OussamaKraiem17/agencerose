@@ -9,6 +9,8 @@ import { useI18n } from "@/i18n";
 
 interface StepPhotosProps {
   photoUrls: string[];
+  videoUrls?: string[];
+  allowVideos?: boolean;
   documents: ListingDocument[];
   onUploadPhotos: (files: File[]) => Promise<void>;
   onRemovePhoto: (url: string) => Promise<void>;
@@ -18,6 +20,8 @@ interface StepPhotosProps {
 
 export function StepPhotos({
   photoUrls,
+  videoUrls = [],
+  allowVideos = false,
   documents,
   onUploadPhotos,
   onRemovePhoto,
@@ -59,9 +63,17 @@ export function StepPhotos({
     <div>
       <SectionCard
         title="Galerie de l'annonce"
-        hint="La premiere photo servira de visuel principal."
+        hint="Les photos et vidéos qui serviront à la commercialisation."
       >
-        <UploadBox urls={photoUrls} onUpload={onUploadPhotos} onRemove={onRemovePhoto} />
+        <UploadBox
+          media={[
+            ...photoUrls.map((url) => ({ url, type: "PHOTO" as const })),
+            ...videoUrls.map((url) => ({ url, type: "VIDEO" as const })),
+          ]}
+          onUpload={onUploadPhotos}
+          onRemove={onRemovePhoto}
+          allowVideos={allowVideos}
+        />
       </SectionCard>
       <SectionCard title="Documents">
         <div className="space-y-4">

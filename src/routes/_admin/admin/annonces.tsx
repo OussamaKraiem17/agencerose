@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { MediaPreview } from "@/components/listing/MediaPreview";
+import { AUTHORIZATION_DECLARATION } from "@/data/listing";
 import {
   assignAdminPropertyModeration,
   getPropertyDocumentDownloadUrl,
@@ -48,6 +50,34 @@ const checklist = [
   "Localisation correctement renseignée",
   "Documents fournis vérifiés",
 ];
+const roleLabels: Record<string, string> = {
+  REALTOR: "Agent immobilier",
+  COMMISSIONNAIRE: "Commissionnaire",
+  AGENCY: "Agence",
+  OWNER_REPRESENTATIVE: "Représentant du propriétaire",
+  OTHER: "Autre",
+};
+const channelLabels: Record<string, string> = {
+  WEBSITE: "Site web Agence Rose",
+  SOCIAL_MEDIA: "Instagram et réseaux sociaux",
+  DIGITAL_ADVERTISING: "Publicité digitale",
+  PROPERTY_PORTALS: "Portails immobiliers",
+  WHATSAPP: "WhatsApp aux clients potentiels",
+  CLIENT_BROCHURES: "Propositions et brochures clients",
+};
+const addressVisibilityLabels: Record<string, string> = {
+  FULL_ADDRESS: "Adresse complète publiable",
+  NEIGHBORHOOD_ONLY: "Quartier ou zone uniquement",
+  CONFIDENTIAL: "Adresse confidentielle",
+};
+const transactionLabels: Record<string, string> = {
+  SALE: "Vente",
+  RENTAL_LONG: "Location longue durée",
+  RENTAL_SHORT: "Location courte durée",
+  NEW_DEVELOPMENT: "Nouveau programme",
+  COMMERCIAL: "Commercial",
+  INVESTMENT: "Investissement",
+};
 
 function AnnoncesPage() {
   const [type, setType] = useState("Tous");
@@ -141,8 +171,9 @@ function AnnoncesPage() {
                   className="cursor-pointer hover:bg-secondary/60"
                 >
                   <Td>
-                    <img
-                      src={property.media[0]?.url ?? "/favicon.svg"}
+                    <MediaPreview
+                      type={property.media[0]?.type}
+                      url={property.media[0]?.url ?? "/favicon.svg"}
                       alt=""
                       className="size-11 rounded-md border object-cover"
                     />
@@ -319,9 +350,10 @@ function ModerationPanel({
         <div className="space-y-5 px-5 py-4">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {property.media.map((media) => (
-              <img
+              <MediaPreview
                 key={media.id}
-                src={media.url}
+                type={media.type}
+                url={media.url}
                 alt=""
                 className="aspect-[4/3] w-full rounded-lg border object-cover"
               />
@@ -329,29 +361,153 @@ function ModerationPanel({
           </div>
           <Panneau className="grid grid-cols-2 gap-3 p-3 text-sm">
             <Field label="Type" value={typeLabels[property.type] ?? property.type} />
-            <Field label="Transaction" value={property.transactionType} />
+            <Field
+              label="Transaction"
+              value={transactionLabels[property.transactionType] ?? property.transactionType}
+            />
+            <Field
+              label="Nom du bâtiment / résidence"
+              value={property.buildingName || "Non renseigné"}
+            />
             <Field
               label="Prix"
-              value={`${Number(property.price).toLocaleString("fr-FR")} ${property.currency}`}
+              value={`${property.hidePrice ? "Masqué au public · " : ""}${Number(property.price).toLocaleString("fr-FR")} ${property.currency}${property.pricePeriod ? ` · ${property.pricePeriod}` : ""}${property.negotiable ? " · négociable" : ""}`}
             />
+            <Field label="Surface habitable" value={formatArea(property.surfaceArea)} />
+            <Field label="Surface du terrain" value={formatArea(property.landArea)} />
+            <Field label="Chambres" value={formatOptional(property.bedrooms)} />
+            <Field label="Salles de bain" value={formatOptional(property.bathrooms)} />
+            <Field label="Année de construction" value={formatOptional(property.yearBuilt)} />
+            <Field label="État du bien" value={property.condition || "Non renseigné"} />
             <Field
-              label="Surface"
-              value={`${Number(property.surfaceArea ?? property.landArea ?? 0)} m²`}
+              label="Disponible immédiatement"
+              value={formatBoolean(property.availableImmediately)}
             />
+            <Field label="Visite virtuelle" value={formatBoolean(property.virtualTour)} />
+            <Field label="Classe énergie" value={property.energyClass || "Non renseignée"} />
+            <Field label="Classe GES" value={property.gesClass || "Non renseignée"} />
+            <Field label="Province" value={property.province || "Non renseignée"} />
+            <Field label="Ville" value={property.city || "Non renseignée"} />
+            <Field label="Commune" value={property.commune || "Non renseignée"} />
+            <Field label="Quartier / zone" value={property.neighborhood || "Non renseigné"} />
+            <Field label="Adresse / avenue" value={property.avenue || "Non renseignée"} />
+            <Field label="Repère" value={property.landmark || "Non renseigné"} />
             <Field
-              label="Localisation"
+              label="Coordonnées GPS"
               value={
-                [property.commune, property.city, property.province].filter(Boolean).join(", ") ||
-                "Non renseignée"
+                property.latitude != null && property.longitude != null
+                  ? `${property.latitude}, ${property.longitude}`
+                  : "Non renseignées"
               }
             />
-            <Field label="Documents" value={String(property.documents.length)} />
+            <Field
+              label="Position exacte autorisée"
+              value={formatBoolean(property.exactLocationConsent)}
+            />
+            <Field label="Documents fournis" value={String(property.documents.length)} />
           </Panneau>
+          <section>
+            <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">
+              Prestations et équipements
+            </h3>
+            <p className="text-sm">
+              {property.amenities.length
+                ? property.amenities.join(", ")
+                : "Aucune prestation renseignée"}
+            </p>
+          </section>
           <section>
             <h3 className="mb-2 text-xs font-bold uppercase text-muted-foreground">Description</h3>
             <p className="whitespace-pre-wrap text-sm">
               {property.description || "Aucune description"}
             </p>
+          </section>
+          <section className="space-y-3">
+            <h3 className="text-xs font-bold uppercase text-muted-foreground">
+              Autorisation de commercialisation
+            </h3>
+            {property.submissionAuthorization ? (
+              <>
+                <Panneau className="grid grid-cols-2 gap-3 p-3 text-sm">
+                  <Field
+                    label="Nom du partenaire"
+                    value={property.submissionAuthorization.fullName}
+                  />
+                  <Field
+                    label="Agence / société"
+                    value={property.submissionAuthorization.agencyName || "Non renseignée"}
+                  />
+                  <Field
+                    label="Téléphone / WhatsApp"
+                    value={property.submissionAuthorization.phone}
+                  />
+                  <Field label="E-mail" value={property.submissionAuthorization.email} />
+                  <Field
+                    label="Rôle"
+                    value={
+                      roleLabels[property.submissionAuthorization.role] ??
+                      property.submissionAuthorization.role
+                    }
+                  />
+                  <Field
+                    label="Nom du bâtiment publiable"
+                    value={formatBoolean(
+                      property.submissionAuthorization.publicBuildingNameAllowed,
+                    )}
+                  />
+                  <Field
+                    label="Visibilité de l’adresse"
+                    value={
+                      addressVisibilityLabels[property.submissionAuthorization.addressVisibility] ??
+                      property.submissionAuthorization.addressVisibility
+                    }
+                  />
+                  <Field
+                    label="Déclaration acceptée"
+                    value={property.submissionAuthorization.declarationAccepted ? "Oui" : "Non"}
+                  />
+                  <Field
+                    label="Version de la déclaration"
+                    value={property.submissionAuthorization.declarationVersion}
+                  />
+                  <Field
+                    label="Acceptée le"
+                    value={new Intl.DateTimeFormat("fr-FR", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(new Date(property.submissionAuthorization.acceptedAt))}
+                  />
+                </Panneau>
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-muted-foreground">
+                    Canaux autorisés
+                  </p>
+                  {property.submissionAuthorization.marketingChannels.length ? (
+                    <ul className="list-inside list-disc space-y-1 text-sm">
+                      {property.submissionAuthorization.marketingChannels.map((channel) => (
+                        <li key={channel}>{channelLabels[channel] ?? channel}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm">Aucun canal sélectionné</p>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-1 text-xs font-semibold text-muted-foreground">
+                    Déclaration et autorisation acceptées
+                  </p>
+                  <ol className="list-inside list-decimal space-y-1 text-sm">
+                    {AUTHORIZATION_DECLARATION.map((clause) => (
+                      <li key={clause}>{clause}</li>
+                    ))}
+                  </ol>
+                </div>
+              </>
+            ) : (
+              <Panneau className="p-3 text-sm text-destructive">
+                Aucune autorisation de commercialisation n’est enregistrée pour cette demande.
+              </Panneau>
+            )}
           </section>
           <section>
             <div className="mb-2 flex items-center justify-between gap-3">
@@ -499,6 +655,18 @@ function getCompleteness(property: AdminPropertySubmission) {
     property.media.length > 0,
   ];
   return Math.round((values.filter(Boolean).length / values.length) * 100);
+}
+
+function formatOptional(value: string | number | null | undefined) {
+  return value == null || value === "" ? "Non renseigné" : String(value);
+}
+
+function formatArea(value: number | string | null | undefined) {
+  return value == null ? "Non renseignée" : `${Number(value).toLocaleString("fr-FR")} m²`;
+}
+
+function formatBoolean(value: boolean | null | undefined) {
+  return value == null ? "Non renseigné" : value ? "Oui" : "Non";
 }
 
 const documentTypeLabels: Record<string, string> = {

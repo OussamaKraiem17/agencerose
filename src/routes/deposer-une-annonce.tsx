@@ -20,13 +20,17 @@ import {
   ensureOwnerProfile,
   getMyPropertyDrafts,
   getPropertyById,
+  getPropertySubmissionAuthorization,
   refreshAuthSession,
   removePropertyDocument,
   removePropertyMediaByUrl,
   submitPropertyForVerification,
+  savePropertySubmissionAuthorization,
   uploadPropertyPhotos,
   uploadPropertyDocument,
   updateProperty,
+  type PropertyDraftDetails,
+  type PropertySubmissionAuthorizationPayload,
   type PropertyDraftPayload,
 } from "@/lib/api";
 import { StepSidebar } from "@/components/listing/StepSidebar";
@@ -41,6 +45,7 @@ import { StepPhotos } from "@/components/listing/steps/StepPhotos";
 import { StepDescription } from "@/components/listing/steps/StepDescription";
 import { StepPrix } from "@/components/listing/steps/StepPrix";
 import { StepContact } from "@/components/listing/steps/StepContact";
+import { StepAuthorization } from "@/components/listing/steps/StepAuthorization";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageSwitch } from "@/components/layout/language-switch";
@@ -79,6 +84,22 @@ const DRAFT_PROPERTY_TYPE_MAP: Record<string, string> = {
 };
 
 const ENVIRONMENT_FEATURES = ["transports", "schools", "shops", "greenSpaces"] as const;
+const SUBMISSION_ROLES = [
+  "REALTOR",
+  "COMMISSIONNAIRE",
+  "AGENCY",
+  "OWNER_REPRESENTATIVE",
+  "OTHER",
+] as const;
+const MARKETING_CHANNELS = [
+  "WEBSITE",
+  "SOCIAL_MEDIA",
+  "DIGITAL_ADVERTISING",
+  "PROPERTY_PORTALS",
+  "WHATSAPP",
+  "CLIENT_BROCHURES",
+] as const;
+const ADDRESS_VISIBILITIES = ["FULL_ADDRESS", "NEIGHBORHOOD_ONLY", "CONFIDENTIAL"] as const;
 
 function energyClass(value: unknown) {
   return ENERGY_CLASSES.includes(value as (typeof ENERGY_CLASSES)[number])
@@ -86,7 +107,9 @@ function energyClass(value: unknown) {
     : "D";
 }
 
-function documentName(document: any, index: number) {
+type PropertyDraftDocument = NonNullable<PropertyDraftDetails["documents"]>[number];
+
+function documentName(document: PropertyDraftDocument, index: number) {
   if (document.name?.trim()) return document.name.trim();
   if (document.storageKey) {
     const storedName = String(document.storageKey).split("/").pop();
@@ -95,7 +118,10 @@ function documentName(document: any, index: number) {
   return `Document ${index + 1}`;
 }
 
-function fromPropertyDraft(property: any): ListingDraft {
+function fromPropertyDraft(
+  property: PropertyDraftDetails,
+  savedAuthorization?: PropertySubmissionAuthorizationPayload | null,
+): ListingDraft {
   const storedAmenities = Array.isArray(property.amenities) ? property.amenities : [];
   const features = Object.fromEntries(
     ENVIRONMENT_FEATURES.map((name) => [name, storedAmenities.includes(name)]),
@@ -104,7 +130,10 @@ function fromPropertyDraft(property: any): ListingDraft {
   return {
     ...DEFAULT_LISTING_DRAFT,
     transaction: String(property.transactionType).startsWith("RENTAL") ? "location" : "vente",
-    propertyType: DRAFT_PROPERTY_TYPE_MAP[property.type] ?? "immeuble",
+    propertyType: property.type
+      ? (DRAFT_PROPERTY_TYPE_MAP[property.type] ?? "immeuble")
+      : "immeuble",
+    buildingName: property.buildingName ?? "",
     province: property.province ?? "",
     city: property.city ?? "",
     commune: property.commune ?? "",
@@ -117,7 +146,7 @@ function fromPropertyDraft(property: any): ListingDraft {
     bathrooms: property.bathrooms ?? undefined,
     yearBuilt: property.yearBuilt ?? undefined,
     amenities: storedAmenities.filter(
-      (item: string) => !ENVIRONMENT_FEATURES.includes(item as any),
+      (item: string) => !ENVIRONMENT_FEATURES.some((feature) => feature === item),
     ),
     energy: energyClass(property.energyClass),
     ges: energyClass(property.gesClass),
@@ -133,20 +162,43 @@ function fromPropertyDraft(property: any): ListingDraft {
     contactPhone: property.contactPhone ?? "",
     contactWhatsapp: property.contactWhatsapp ?? "",
     contactEmail: property.contactEmail ?? "",
-    photoUrls: Array.isArray(property.media)
-      ? property.media
-          .filter((item: any) => item.type === "PHOTO" && item.url)
-          .map((item: any) => item.url)
-      : [],
-    documents: Array.isArray(property.documents)
-      ? property.documents
-          .filter((item: any) => item.url)
-          .map((item: any, index: number) => ({
-            id: item.id,
-            name: documentName(item, index),
-            url: item.url,
-          }))
-      : [],
+    photoUrls:
+      property.media?.flatMap((item) => (item.type === "PHOTO" && item.url ? [item.url] : [])) ??
+      [],
+    videoUrls:
+      property.media?.flatMap((item) => (item.type === "VIDEO" && item.url ? [item.url] : [])) ??
+      [],
+    submissionAuthorization: savedAuthorization
+      ? {
+          fullName: savedAuthorization.fullName,
+          agencyName: savedAuthorization.agencyName ?? "",
+          phone: savedAuthorization.phone,
+          email: savedAuthorization.email,
+          role: SUBMISSION_ROLES.includes(savedAuthorization.role)
+            ? savedAuthorization.role
+            : "OTHER",
+          marketingChannels: savedAuthorization.marketingChannels.filter((channel) =>
+            MARKETING_CHANNELS.includes(channel),
+          ),
+          publicBuildingNameAllowed: savedAuthorization.publicBuildingNameAllowed,
+          addressVisibility: ADDRESS_VISIBILITIES.includes(savedAuthorization.addressVisibility)
+            ? savedAuthorization.addressVisibility
+            : "NEIGHBORHOOD_ONLY",
+          declarationAccepted: savedAuthorization.declarationAccepted,
+        }
+      : DEFAULT_LISTING_DRAFT.submissionAuthorization,
+    documents:
+      property.documents?.flatMap((item, index) =>
+        item.url
+          ? [
+              {
+                ...(item.id ? { id: item.id } : {}),
+                name: documentName(item, index),
+                url: item.url,
+              },
+            ]
+          : [],
+      ) ?? [],
   };
 }
 
@@ -162,11 +214,12 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
   return {
     reference: `DRAFT-${Date.now()}`,
     title: draft.title.trim() || "Brouillon immobilier",
-    description: description || undefined,
+    ...(description ? { description } : {}),
+    buildingName: draft.buildingName.trim() || null,
     type: PROPERTY_TYPE_MAP[draft.propertyType] ?? "OTHER",
     transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE",
     price: draft.price && draft.price > 0 ? draft.price : 1,
-    pricePeriod: draft.transaction === "location" ? "monthly" : undefined,
+    ...(draft.transaction === "location" ? { pricePeriod: "monthly" } : {}),
     negotiable: Boolean(draft.negotiable),
     virtualTour: Boolean(draft.virtualTour),
     availableImmediately: Boolean(draft.availableImmediately),
@@ -176,19 +229,21 @@ function toPayload(draft: ListingDraft): PropertyDraftPayload {
       : null,
     gesClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport ? draft.ges : null,
     currency: "USD",
-    surfaceArea: characteristics.surfaceArea,
-    bedrooms: characteristics.bedrooms,
-    bathrooms: characteristics.bathrooms,
-    yearBuilt: characteristics.yearBuilt,
+    ...(characteristics.surfaceArea !== undefined
+      ? { surfaceArea: characteristics.surfaceArea }
+      : {}),
+    ...(characteristics.bedrooms !== undefined ? { bedrooms: characteristics.bedrooms } : {}),
+    ...(characteristics.bathrooms !== undefined ? { bathrooms: characteristics.bathrooms } : {}),
+    ...(characteristics.yearBuilt !== undefined ? { yearBuilt: characteristics.yearBuilt } : {}),
     amenities: [...new Set([...characteristics.amenities, ...environmentAmenities])],
-    province: draft.province || undefined,
-    city: draft.city || undefined,
-    commune: draft.commune || undefined,
-    neighborhood: draft.neighborhood || undefined,
-    avenue: draft.avenue || undefined,
-    latitude: draft.latitude,
-    longitude: draft.longitude,
-    exactLocationConsent: false,
+    ...(draft.province ? { province: draft.province } : {}),
+    ...(draft.city ? { city: draft.city } : {}),
+    ...(draft.commune ? { commune: draft.commune } : {}),
+    ...(draft.neighborhood ? { neighborhood: draft.neighborhood } : {}),
+    ...(draft.avenue ? { avenue: draft.avenue } : {}),
+    ...(draft.latitude !== undefined ? { latitude: draft.latitude } : {}),
+    ...(draft.longitude !== undefined ? { longitude: draft.longitude } : {}),
+    exactLocationConsent: draft.submissionAuthorization.addressVisibility === "FULL_ADDRESS",
   };
 }
 
@@ -208,7 +263,7 @@ function DeposerUneAnnonce() {
   const [isLoadingDraft, setIsLoadingDraft] = useState(true);
   const [draftLoadError, setDraftLoadError] = useState<string | null>(null);
   const [draftLoadNonce, setDraftLoadNonce] = useState(0);
-  const syncedPhotos = useRef(new Set<string>());
+  const syncedMedia = useRef(new Set<string>());
 
   useEffect(() => {
     if (!user) openAuth("login");
@@ -234,7 +289,7 @@ function DeposerUneAnnonce() {
 
     const propertyRequest = requestedPropertyId
       ? getPropertyById(requestedPropertyId).then((property) => {
-          if (!["DRAFT", "CORRECTION_REQUESTED"].includes(property.status)) {
+          if (!property.status || !["DRAFT", "CORRECTION_REQUESTED"].includes(property.status)) {
             throw new Error("Cette annonce n'est pas disponible pour modification.");
           }
           return property;
@@ -247,28 +302,38 @@ function DeposerUneAnnonce() {
       .then((latest) => {
         if (cancelled) return;
         if (!latest) {
-          setDraft(DEFAULT_LISTING_DRAFT);
-          syncedPhotos.current = new Set();
+          setDraft({
+            ...DEFAULT_LISTING_DRAFT,
+            submissionAuthorization: {
+              ...DEFAULT_LISTING_DRAFT.submissionAuthorization,
+              fullName: user.name,
+              email: user.email,
+            },
+          });
+          syncedMedia.current = new Set();
           return;
         }
 
-        const restored = fromPropertyDraft(latest);
-        setDraft(restored);
-        setPropertyId(latest.id);
-        syncedPhotos.current = new Set(restored.photoUrls);
-        if (latest.status === "CORRECTION_REQUESTED") {
-          const correction = latest.statusHistory?.find(
-            (entry: { toStatus?: string }) => entry.toStatus === "CORRECTION_REQUESTED",
-          );
-          toast.warning(
-            correction?.reason
-              ? `${t("Correction demandée:")} ${correction.reason}`
-              : t("L'administrateur a demandé des corrections sur cette annonce."),
-            { duration: 10_000 },
-          );
-        } else {
-          toast.info(t("Brouillon restauré"));
-        }
+        return getPropertySubmissionAuthorization(latest.id).then((savedAuthorization) => {
+          if (cancelled) return;
+          const restored = fromPropertyDraft(latest, savedAuthorization);
+          setDraft(restored);
+          setPropertyId(latest.id);
+          syncedMedia.current = new Set([...restored.photoUrls, ...restored.videoUrls]);
+          if (latest.status === "CORRECTION_REQUESTED") {
+            const correction = latest.statusHistory?.find(
+              (entry: { toStatus?: string }) => entry.toStatus === "CORRECTION_REQUESTED",
+            );
+            toast.warning(
+              correction?.reason
+                ? `${t("Correction demandée:")} ${correction.reason}`
+                : t("L'administrateur a demandé des corrections sur cette annonce."),
+              { duration: 10_000 },
+            );
+          } else {
+            toast.info(t("Brouillon restauré"));
+          }
+        });
       })
       .catch((error) => {
         if (cancelled) return;
@@ -288,6 +353,15 @@ function DeposerUneAnnonce() {
   const mergeDraft = (next: Partial<ListingDraft>) =>
     setDraft((previous) => {
       const merged = { ...previous, ...next };
+      const invalidatesAuthorization =
+        previous.submissionAuthorization.declarationAccepted &&
+        Object.keys(next).some((field) => field !== "submissionAuthorization");
+      if (invalidatesAuthorization) {
+        merged.submissionAuthorization = {
+          ...merged.submissionAuthorization,
+          declarationAccepted: false,
+        };
+      }
       return next.propertyType ? { ...merged, ...sanitizePropertyCharacteristics(merged) } : merged;
     });
   const steps = getPropertyCharacteristics(draft.propertyType).hasEnergyReport
@@ -303,9 +377,14 @@ function DeposerUneAnnonce() {
 
   const syncAssets = async (id: string) => {
     for (const url of draft.photoUrls) {
-      if (syncedPhotos.current.has(url)) continue;
+      if (syncedMedia.current.has(url)) continue;
       await addPropertyMedia(id, url);
-      syncedPhotos.current.add(url);
+      syncedMedia.current.add(url);
+    }
+    for (const url of draft.videoUrls) {
+      if (syncedMedia.current.has(url)) continue;
+      await addPropertyMedia(id, url, "VIDEO");
+      syncedMedia.current.add(url);
     }
   };
 
@@ -342,7 +421,10 @@ function DeposerUneAnnonce() {
   };
 
   const next = async () => {
-    const issues = getListingValidationIssues(draft, { requireContact: true });
+    const issues = getListingValidationIssues(draft, {
+      requireContact: true,
+      requireAuthorization: step.id === "autorisation",
+    });
     const issue =
       current === steps.length - 1 ? issues[0] : issues.find((item) => item.stepId === step.id);
     if (issue) {
@@ -356,6 +438,11 @@ function DeposerUneAnnonce() {
     if (!id) return;
     if (current === steps.length - 1) {
       try {
+        const authorization = draft.submissionAuthorization;
+        await savePropertySubmissionAuthorization(id, {
+          ...authorization,
+          agencyName: authorization.agencyName.trim() || null,
+        });
         const submitted = await submitPropertyForVerification(id);
         setSubmittedStatus(submitted.status ?? "PENDING_VERIFICATION");
         window.sessionStorage.setItem("immo-rose:lastSubmittedPropertyId", id);
@@ -380,13 +467,19 @@ function DeposerUneAnnonce() {
 
     try {
       const uploaded = await uploadPropertyPhotos(id, files);
-      const uploadedUrls = uploaded.map((item) => item.url);
-      uploadedUrls.forEach((url) => syncedPhotos.current.add(url));
+      const photos = uploaded.filter((item) => item.type === "PHOTO").map((item) => item.url);
+      const videos = uploaded.filter((item) => item.type === "VIDEO").map((item) => item.url);
+      uploaded.forEach((item) => syncedMedia.current.add(item.url));
       setDraft((previous) => ({
         ...previous,
-        photoUrls: [...new Set([...previous.photoUrls, ...uploadedUrls])],
+        photoUrls: [...new Set([...previous.photoUrls, ...photos])],
+        videoUrls: [...new Set([...previous.videoUrls, ...videos])],
+        submissionAuthorization: {
+          ...previous.submissionAuthorization,
+          declarationAccepted: false,
+        },
       }));
-      toast.success(`${uploadedUrls.length} ${t("photo(s) ajoutée(s)")}`);
+      toast.success(`${uploaded.length} ${t("fichier(s) ajouté(s)")}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Impossible d'envoyer les photos"));
       throw error;
@@ -395,13 +488,18 @@ function DeposerUneAnnonce() {
 
   const removePhoto = async (url: string) => {
     try {
-      if (propertyId && syncedPhotos.current.has(url)) {
+      if (propertyId && syncedMedia.current.has(url)) {
         await removePropertyMediaByUrl(propertyId, url);
-        syncedPhotos.current.delete(url);
+        syncedMedia.current.delete(url);
       }
       setDraft((previous) => ({
         ...previous,
         photoUrls: previous.photoUrls.filter((item) => item !== url),
+        videoUrls: previous.videoUrls.filter((item) => item !== url),
+        submissionAuthorization: {
+          ...previous.submissionAuthorization,
+          declarationAccepted: false,
+        },
       }));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("Impossible de supprimer la photo"));
@@ -480,6 +578,8 @@ function DeposerUneAnnonce() {
         return (
           <StepPhotos
             photoUrls={draft.photoUrls}
+            videoUrls={draft.videoUrls}
+            allowVideos
             documents={draft.documents}
             onUploadPhotos={uploadPhotos}
             onRemovePhoto={removePhoto}
@@ -508,6 +608,8 @@ function DeposerUneAnnonce() {
             onChange={mergeDraft}
           />
         );
+      case "autorisation":
+        return <StepAuthorization draft={draft} onChange={mergeDraft} />;
     }
   };
 
