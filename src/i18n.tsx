@@ -76,6 +76,10 @@ const fr: Messages = {
   "footer.tagline":
     "Votre expert immobilier pour la vente et la location de villas, appartements, terrains et opportunités rentables en République démocratique du Congo.",
   "common.language": "Langue",
+  "theme.enableLight": "Activer le thème clair",
+  "theme.enableDark": "Activer le thème sombre",
+  "theme.light": "Thème clair",
+  "theme.dark": "Thème sombre",
   "common.french": "Français",
   "common.english": "English",
   "common.cancel": "Annuler",
@@ -455,6 +459,10 @@ const en: Messages = {
   "footer.tagline":
     "Your real estate expert for selling and renting villas, apartments, land and profitable opportunities in the Democratic Republic of the Congo.",
   "common.language": "Language",
+  "theme.enableLight": "Switch to light theme",
+  "theme.enableDark": "Switch to dark theme",
+  "theme.light": "Light theme",
+  "theme.dark": "Dark theme",
   "common.french": "French",
   "common.english": "English",
   "common.cancel": "Cancel",
@@ -955,6 +963,15 @@ const dictionaries: Record<SiteLanguage, Messages> = { fr, en };
 // converted to `t(...)`. The provider translates them at the DOM boundary so every route
 // participates in the same language switch without touching user-generated content.
 const staticTranslations: Record<string, string> = {
+  "Type de prix": "Price type",
+  "Prix fixe": "Fixed price",
+  "Fourchette de prix": "Price range",
+  "Prix minimum": "Minimum price",
+  "Prix maximum": "Maximum price",
+  "Masquer le prix sur le site": "Hide the price on the website",
+  "Si cette case est cochée, aucun montant ne sera affiché aux visiteurs.": "When checked, no amount will be displayed to visitors.",
+  "Indiquez un prix minimum et un prix maximum valides.": "Enter valid minimum and maximum prices.",
+  "Le prix maximum doit être supérieur ou égal au prix minimum.": "The maximum price must be greater than or equal to the minimum price.",
   "Chargement des articles...": "Loading articles...",
   "Vérifiez la connexion au serveur puis rechargez la page.":
     "Check the server connection and reload the page.",

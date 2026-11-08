@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { Pill } from "@/features/account/components/status-badge";
 import type { Property } from "@/lib/api";
 import { useI18n } from "@/i18n";
+import { formatPropertyPrice } from "@/lib/format";
 
 const PROPERTY_TYPE_KEYS: Record<Property["type"], string> = {
   Appartement: "property.apartment",
@@ -25,10 +26,7 @@ export function PropertyCard({
   onToggleFavorite?: (id: string) => void;
 }) {
   const { language, t } = useI18n();
-  const price = new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", {
-    maximumFractionDigits: 0,
-  }).format(property.price);
-  const formattedPrice = `${price} $${property.transaction === "location" ? (language === "fr" ? " /mois" : " /month") : ""}`;
+  const formattedPrice = formatPropertyPrice(property, language);
   return (
     <article className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-soft)] transition-shadow hover:shadow-lg">
       <div className="relative">
@@ -111,9 +109,6 @@ export function PropertyCard({
 
 export function PropertyMiniCard({ property }: { property: Property }) {
   const { language } = useI18n();
-  const price = new Intl.NumberFormat(language === "fr" ? "fr-FR" : "en-US", {
-    maximumFractionDigits: 0,
-  }).format(property.price);
   return (
     <div className="flex items-center gap-3">
       <img
@@ -131,8 +126,7 @@ export function PropertyMiniCard({ property }: { property: Property }) {
           {property.district}, {property.city}
         </p>
         <p className="text-xs font-semibold text-primary">
-          {price} $
-          {property.transaction === "location" ? (language === "fr" ? " /mois" : " /month") : ""}
+          {formatPropertyPrice(property, language)}
         </p>
       </div>
     </div>

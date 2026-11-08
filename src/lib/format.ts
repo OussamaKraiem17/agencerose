@@ -1,18 +1,53 @@
-const numberFr = new Intl.NumberFormat("fr-FR");
+const priceNumber = new Intl.NumberFormat("en-US");
+
+export interface PropertyPricing {
+  price?: number | string | null | undefined;
+  priceType?: "FIXED" | "RANGE" | undefined;
+  priceMin?: number | string | null | undefined;
+  priceMax?: number | string | null | undefined;
+  hidePrice?: boolean | null | undefined;
+  currency?: string | undefined;
+  transaction?: string | undefined;
+  transactionType?: string | undefined;
+}
+
+export function formatPropertyPrice(
+  property: PropertyPricing,
+  language: "fr" | "en" = "fr",
+  showHiddenPrice = false,
+) {
+  const onRequest = language === "en" ? "Price on request" : "Prix sur demande";
+  if (property.hidePrice && !showHiddenPrice) return onRequest;
+  const isRange = property.priceType === "RANGE";
+  const minimum = isRange ? property.priceMin : property.price;
+  const maximum = property.priceMax;
+  if (
+    minimum == null ||
+    !Number.isFinite(Number(minimum)) ||
+    (isRange && (maximum == null || !Number.isFinite(Number(maximum))))
+  )
+    return onRequest;
+  const amount = isRange
+    ? `${priceNumber.format(Number(minimum))} – ${priceNumber.format(Number(maximum))}`
+    : priceNumber.format(Number(minimum));
+  const currency = property.currency === "CDF" ? "FC" : "$";
+  const isRental =
+    property.transaction === "location" || property.transactionType?.startsWith("RENTAL");
+  return `${amount} ${currency}${isRental ? (language === "en" ? " /month" : " /mois") : ""}`;
+}
 
 export function formatPrice(
   value: number,
   transaction: "vente" | "location" | "Neuf" | "Commercial" = "vente",
   language: "fr" | "en" = "fr",
 ) {
-  const formatter = language === "en" ? new Intl.NumberFormat("en-US") : numberFr;
   return transaction === "location"
-    ? `${formatter.format(value)} $ ${language === "en" ? "/month" : "/mois"}`
-    : `${formatter.format(value)} $`;
+    ? `${priceNumber.format(value)} $ ${language === "en" ? "/month" : "/mois"}`
+    : `${priceNumber.format(value)} $`;
 }
 
 export function formatCompact(value: number) {
-  return numberFr.format(value);
+  return priceNumber.format(value);
 }
 
 export function relativeDate(iso: string, language: "fr" | "en" = "fr") {

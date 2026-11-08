@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import {
   DEFAULT_LISTING_DRAFT,
   getListingValidationIssues,
+  getListingPricePayload,
   getPropertyCharacteristics,
   sanitizePropertyCharacteristics,
   type ListingDraft,
@@ -83,7 +84,7 @@ function buildPayload(draft: ListingDraft): PropertyDraftPayload {
     description: description || undefined,
     type: PROPERTY_TYPE_MAP[draft.propertyType] ?? "OTHER",
     transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE",
-    price: draft.price && draft.price > 0 ? draft.price : 1,
+    ...getListingPricePayload(draft),
     pricePeriod: draft.transaction === "location" ? "monthly" : undefined,
     negotiable: Boolean(draft.negotiable),
     virtualTour: Boolean(draft.virtualTour),

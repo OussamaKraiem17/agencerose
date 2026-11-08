@@ -48,8 +48,8 @@ function AgencyInvitationPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-muted/30">
-      <Header />
-      <main className="grid flex-1 place-items-center px-4 py-12">
+      <Header solid />
+      <main className="grid flex-1 place-items-center px-4 pb-12 pt-28">
         <div className="w-full max-w-lg rounded-3xl border bg-card p-6 shadow-xl sm:p-8">
           {invitation.isLoading || isAuthLoading ? (
             <div className="grid min-h-64 place-items-center text-muted-foreground">

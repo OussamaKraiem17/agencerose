@@ -13,6 +13,7 @@ import {
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatPropertyPrice } from "@/lib/format";
 import { getMyPropertyListings, type MyPropertyListing, type MyPropertyStatus } from "@/lib/api";
 
 export const Route = createFileRoute("/_account/mes-annonces")({
@@ -359,7 +360,7 @@ function matchesFilter(listing: MyPropertyListing, filter: Filter) {
 }
 
 function formatPrice(listing: MyPropertyListing) {
-  return `${Number(listing.price).toLocaleString("fr-FR")} ${listing.currency}`;
+  return formatPropertyPrice(listing, "fr", true);
 }
 
 function formatDate(value: string) {

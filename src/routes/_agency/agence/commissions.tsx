@@ -33,7 +33,7 @@ function CommissionsPage() {
               </TableCell>
               <TableCell>{c.deal.contact?.fullName || "—"}</TableCell>
               <TableCell>
-                {c.amount} {c.currency}
+                {Number(c.amount).toLocaleString("en-US")} {c.currency}
               </TableCell>
               <TableCell>{c.status}</TableCell>
               <TableCell>{c.payments.length}</TableCell>

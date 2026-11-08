@@ -14,7 +14,7 @@ const stages = ["Nouveau", "Contacte", "Besoin d'options", "Options envoyees", "
 
 function money(value: number | string | null | undefined, currency: "USD" | "CDF") {
   if (value == null) return "-";
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(value));
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(value));
 }
 
 function normalizeStage(value?: string | null) {

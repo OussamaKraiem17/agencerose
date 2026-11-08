@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useApp } from "@/context/app-context";
-import { formatPrice, relativeDate } from "@/lib/format";
+import { formatPropertyPrice, relativeDate } from "@/lib/format";
 import { PropertyMap } from "@/components/map/property-map";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -171,7 +171,7 @@ export function PropertyDrawer() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-display text-3xl font-extrabold">
-                  {formatPrice(property.price, property.transaction, language)}
+                  {formatPropertyPrice(property, language)}
                 </p>
                 <h2 className="mt-1 text-lg font-bold">{property.title}</h2>
                 <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">

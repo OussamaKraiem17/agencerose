@@ -37,6 +37,15 @@ const titres: Record<string, { titre: string; groupe: string }> = {
   "/agence/deals": { titre: "Deals", groupe: "Commercial" },
   "/agence/contacts": { titre: "Contacts", groupe: "Commercial" },
   "/agence/messages": { titre: "Messages", groupe: "Commercial" },
+  "/agence/nouvelle-annonce": { titre: "Nouvelle annonce", groupe: "Annonces" },
+  "/agence/agenda": { titre: "Agenda", groupe: "Commercial" },
+  "/agence/taches": { titre: "Tâches", groupe: "Commercial" },
+  "/agence/presences": { titre: "Présences", groupe: "Mon agence" },
+  "/agence/commissions": { titre: "Commissions", groupe: "Finances" },
+  "/agence/abonnement": { titre: "Abonnement", groupe: "Mon agence" },
+  "/agence/statistiques": { titre: "Statistiques", groupe: "Aperçu" },
+  "/agence/visibilite": { titre: "Visibilité", groupe: "Mon agence" },
+  "/agence/import-export": { titre: "Import / Export", groupe: "Annonces" },
 };
 
 export function Topbar({
@@ -95,16 +104,16 @@ export function Topbar({
 
   return (
     <header className="sticky top-0 z-20 border-b bg-background/85 backdrop-blur">
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
         <SidebarTrigger className="-ml-1" />
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
+        <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
+          <p className="hidden truncate text-xs text-muted-foreground md:block">
             Espace Professionnel <span className="mx-1">/</span> {meta.groupe}{" "}
             <span className="mx-1">/</span> <span className="text-foreground">{meta.titre}</span>
           </p>
           <h1 className="truncate font-display text-lg font-bold leading-tight">{meta.titre}</h1>
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <WorkspaceActions />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -139,7 +148,9 @@ export function Topbar({
               </AvatarFallback>
             </Avatar>
             <div className="hidden leading-tight sm:block">
-              <p className="text-xs font-semibold">{member?.name ?? "Utilisateur"}</p>
+              <p className="max-w-32 truncate text-xs font-semibold">
+                {member?.name ?? "Utilisateur"}
+              </p>
               <p className="text-[0.68rem] text-muted-foreground">
                 {member?.role ?? "Membre de l'agence"}
               </p>

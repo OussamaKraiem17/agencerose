@@ -184,6 +184,9 @@ export interface ListingDraft {
   highlights: string;
   features: Record<string, boolean | undefined>;
   price?: number | undefined;
+  priceType?: "FIXED" | "RANGE";
+  priceMin?: number | undefined;
+  priceMax?: number | undefined;
   negotiable?: boolean;
   virtualTour?: boolean;
   availableImmediately?: boolean;
@@ -210,6 +213,8 @@ export const DEFAULT_SUBMISSION_AUTHORIZATION: PropertySubmissionAuthorization =
 };
 
 export const DEFAULT_LISTING_DRAFT: ListingDraft = {
+  priceType: "FIXED",
+  hidePrice: false,
   transaction: "vente",
   propertyType: "appartement",
   buildingName: "",
@@ -239,6 +244,18 @@ export interface ListingValidationIssue {
   message: string;
 }
 
+export function getListingPricePayload(
+  draft: Pick<ListingDraft, "price" | "priceType" | "priceMin" | "priceMax">,
+) {
+  const priceType = draft.priceType ?? "FIXED";
+  return {
+    priceType,
+    price: priceType === "RANGE" ? (draft.priceMin ?? 1) : (draft.price ?? 1),
+    priceMin: priceType === "RANGE" ? (draft.priceMin ?? null) : null,
+    priceMax: priceType === "RANGE" ? (draft.priceMax ?? null) : null,
+  };
+}
+
 export function getListingValidationIssues(
   draft: ListingDraft,
   options: { requireContact?: boolean; requireAuthorization?: boolean } = {},
@@ -265,8 +282,16 @@ export function getListingValidationIssues(
       stepId: "description",
       message: "La description doit contenir au moins 20 caracteres.",
     });
-  if (!draft.price || draft.price <= 1)
+  if (draft.priceType === "RANGE") {
+    if (!Number.isFinite(draft.priceMin) || !draft.priceMin || draft.priceMin <= 1 ||
+        !Number.isFinite(draft.priceMax) || !draft.priceMax || draft.priceMax <= 1) {
+      issues.push({ stepId: "prix", message: "Indiquez un prix minimum et un prix maximum valides." });
+    } else if (draft.priceMax < draft.priceMin) {
+      issues.push({ stepId: "prix", message: "Le prix maximum doit être supérieur ou égal au prix minimum." });
+    }
+  } else if (!Number.isFinite(draft.price) || !draft.price || draft.price <= 1) {
     issues.push({ stepId: "prix", message: "Indiquez un prix valide." });
+  }
   if (options.requireContact) {
     if (!draft.contactPhone.trim())
       issues.push({ stepId: "contact", message: "Indiquez votre numéro de téléphone." });

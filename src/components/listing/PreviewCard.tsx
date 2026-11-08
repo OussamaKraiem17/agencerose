@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import placeholderImage from "@/assets/hero.jpg";
 import { useI18n } from "@/i18n";
+import { formatPropertyPrice } from "@/lib/format";
 import { MediaPreview } from "@/components/listing/MediaPreview";
 import type { PropertyDraftDetails } from "@/lib/api";
 
@@ -30,7 +31,7 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({ property }: PreviewCardProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const media = Array.isArray(property.media)
     ? property.media.flatMap((item) =>
         item.url ? [{ url: item.url, type: item.type ?? "PHOTO" }] : [],
@@ -105,8 +106,7 @@ export function PreviewCard({ property }: PreviewCardProps) {
           <p className="mt-1 text-sm text-muted-foreground">{property.buildingName}</p>
         ) : null}
         <p className="mt-2 text-3xl font-bold text-primary">
-          {Number(property.price).toLocaleString("fr-FR")}{" "}
-          {property.currency === "CDF" ? "FC" : "$"}
+          {formatPropertyPrice(property, language)}
         </p>
 
         {facts.length > 0 && (

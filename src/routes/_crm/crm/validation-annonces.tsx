@@ -1,3 +1,4 @@
+import { formatPropertyPrice } from "@/lib/format";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -182,7 +183,7 @@ function ValidationPanel({
             <div>
               <span className="text-muted-foreground">Prix</span>
               <p className="font-semibold">
-                {Number(property.price).toLocaleString("fr-FR")} {property.currency}
+                {formatPropertyPrice(property, "fr", true)}
               </p>
             </div>
             <div>

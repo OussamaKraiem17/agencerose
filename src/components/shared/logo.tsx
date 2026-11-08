@@ -2,15 +2,18 @@ import logoRed from "@/assets/brand/logo-red.png";
 import logoWhite from "@/assets/brand/logo-white.png";
 import logoRedV2 from "../../../LOGO_AGENCE_ROSE_ROUGE_v2.png";
 import logoWhiteV2 from "../../../LOGO_AGENCE_ROSE_BLANC_v2.png";
+import { cn } from "@/lib/utils";
 
 export function Logo({
   inverted = false,
   compact = false,
   version = "current",
+  className,
 }: {
   inverted?: boolean;
   compact?: boolean;
   version?: "current" | "v2";
+  className?: string;
 }) {
   const useV2 = version === "v2";
   const size = compact
@@ -31,7 +34,7 @@ export function Logo({
           alt="Logo AgenceRose"
           width={width}
           height={height}
-          className={`${useV2 && compact ? size : `h-auto ${size} object-contain`}`}
+          className={cn(useV2 && compact ? size : `h-auto ${size} object-contain`, className)}
         />
       ) : (
         <>
@@ -40,7 +43,11 @@ export function Logo({
             alt="Logo AgenceRose"
             width={width}
             height={height}
-            className={`${useV2 && compact ? size : `h-auto ${size} object-contain`} dark:hidden`}
+            className={cn(
+              useV2 && compact ? size : `h-auto ${size} object-contain`,
+              "dark:hidden",
+              className,
+            )}
           />
           <img
             src={whiteLogo}
@@ -48,7 +55,12 @@ export function Logo({
             aria-hidden="true"
             width={width}
             height={height}
-            className={`hidden ${useV2 && compact ? size : `h-auto ${size} object-contain`} dark:block`}
+            className={cn(
+              "hidden",
+              useV2 && compact ? size : `h-auto ${size} object-contain`,
+              "dark:block",
+              className,
+            )}
           />
         </>
       )}

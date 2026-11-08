@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_admin/admin/")({
 
 const number = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 const money = (value: number, currency: "USD" | "CDF") =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(
+  new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(
     value,
   );
 

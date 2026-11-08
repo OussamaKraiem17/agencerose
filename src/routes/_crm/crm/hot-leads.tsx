@@ -24,7 +24,7 @@ const urgencyOrder: Record<string, number> = { "Immédiat": 0, "Cette semaine": 
 
 function money(value: number | string | null | undefined, currency: "USD" | "CDF") {
   if (value == null) return "—";
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(value));
+  return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(value));
 }
 
 function NewLeadDialog({ open, onOpenChange, lead }: { open: boolean; onOpenChange: (open: boolean) => void; lead?: InternalCrmClient | null }) {

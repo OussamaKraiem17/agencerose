@@ -37,7 +37,7 @@ type Direction = "client" | "property";
 
 function money(value: number | string | null | undefined, currency: "USD" | "CDF") {
   if (value == null) return "—";
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
     maximumFractionDigits: 0,

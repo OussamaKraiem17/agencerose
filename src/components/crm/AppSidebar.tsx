@@ -4,12 +4,22 @@ import { navGroups } from "@/features/crm/nav";
 import logoWhite from "@/assets/brand/logo-white.png";
 import logoRed from "@/assets/brand/logo-red.png";
 
-export function AppSidebar() {
+export function AppSidebar({ mobile = false }: { mobile?: boolean }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex">
-      <div className="flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4">
+    <aside
+      className={cn(
+        "flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground",
+        mobile ? "flex h-full w-full" : "sticky top-0 hidden h-dvh w-[248px] shrink-0 lg:flex",
+      )}
+    >
+      <div
+        className={cn(
+          "flex items-center gap-2.5 border-b border-sidebar-border px-4 py-4",
+          mobile && "pr-12",
+        )}
+      >
         <Link to="/" className="flex items-center" aria-label="AgenceRose — accueil">
           <img
             src={logoRed}
@@ -28,7 +38,7 @@ export function AppSidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 py-3">
+      <nav aria-label="Navigation CRM" className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
         {navGroups.map((group) => (
           <div key={group.titre} className="mb-4">
             <div className="px-2 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-sidebar-foreground/45">

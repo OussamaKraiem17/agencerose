@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { WorkspaceActions } from "@/components/layout/workspace-actions";
+import { MobileWorkspaceNav } from "@/components/layout/mobile-workspace-nav";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/context/app-context";
 import { getAccessToken, getCurrentUser } from "@/lib/api";
@@ -73,7 +74,11 @@ export function AdminLayout() {
     <div className="flex min-h-screen w-full bg-background">
       <AdminSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-end border-b border-border bg-background/85 px-4 backdrop-blur lg:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/85 px-4 backdrop-blur lg:px-6">
+          <MobileWorkspaceNav title="Menu administration">
+            <AdminSidebar mobile />
+          </MobileWorkspaceNav>
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">Administration</span>
           <WorkspaceActions />
         </header>
         <main className="min-w-0 flex-1 px-4 py-5 lg:px-6">

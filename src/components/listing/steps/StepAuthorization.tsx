@@ -13,6 +13,7 @@ import {
   type SubmissionPartnerRole,
 } from "@/data/listing";
 import { useI18n } from "@/i18n";
+import { formatPropertyPrice } from "@/lib/format";
 
 const MARKETING_CHANNELS: Array<{ value: MarketingChannel; label: string }> = [
   { value: "WEBSITE", label: "Site web Agence Rose" },
@@ -66,7 +67,7 @@ interface StepAuthorizationProps {
 }
 
 export function StepAuthorization({ draft, onChange }: StepAuthorizationProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const authorization = draft.submissionAuthorization;
   const propertyType = useMemo(
     () => PROPERTY_TYPES.find((type) => type.id === draft.propertyType),
@@ -198,7 +199,7 @@ export function StepAuthorization({ draft, onChange }: StepAuthorizationProps) {
           <div>
             <p className="text-xs text-muted-foreground">{t("Prix et disponibilité")}</p>
             <p className="text-sm font-medium">
-              {draft.price ? `${draft.price.toLocaleString()} USD` : t("Prix non renseigné")}
+              {formatPropertyPrice(draft, language)}
               {" · "}
               {t(
                 draft.availableImmediately

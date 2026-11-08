@@ -1,3 +1,4 @@
+import { formatPropertyPrice } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -371,7 +372,7 @@ function ModerationPanel({
             />
             <Field
               label="Prix"
-              value={`${property.hidePrice ? "Masqué au public · " : ""}${Number(property.price).toLocaleString("fr-FR")} ${property.currency}${property.pricePeriod ? ` · ${property.pricePeriod}` : ""}${property.negotiable ? " · négociable" : ""}`}
+              value={`${property.hidePrice ? "Masqué au public · " : ""}${formatPropertyPrice(property, "fr", true)}${property.pricePeriod ? ` · ${property.pricePeriod}` : ""}${property.negotiable ? " · négociable" : ""}`}
             />
             <Field label="Surface habitable" value={formatArea(property.surfaceArea)} />
             <Field label="Surface du terrain" value={formatArea(property.landArea)} />

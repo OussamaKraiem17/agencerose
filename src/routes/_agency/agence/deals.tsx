@@ -193,7 +193,7 @@ function DealsPage() {
               <TableCell className="font-medium">{d.title || "Sans titre"}</TableCell>
               <TableCell>{d.contact?.fullName || "—"}</TableCell>
               <TableCell>{d.property.reference}</TableCell>
-              <TableCell>{d.amount ? `${d.amount} ${d.currency || ""}` : "—"}</TableCell>
+              <TableCell>{d.amount ? `${Number(d.amount).toLocaleString("en-US")} ${d.currency || ""}` : "—"}</TableCell>
               <TableCell>
                 <Select value={d.stage} onValueChange={(v) => stage.mutate({ id: d.id, value: v })}>
                   <SelectTrigger className="w-36">

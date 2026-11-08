@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Building2,
@@ -51,7 +51,7 @@ const NAV_LABEL_KEYS: Record<string, string> = {
   "Guide de l'achat": "nav.buyGuide",
   LOUER: "nav.rent",
   "Biens à louer": "nav.rentals",
-  "Meublés": "nav.furnished",
+  Meublés: "nav.furnished",
   "Guide de la location": "nav.rentGuide",
   VENDRE: "nav.sell",
   "Estimer mon bien": "nav.estimate",
@@ -98,7 +98,9 @@ const NAV_SECTIONS = [
       {
         label: "Biens à louer",
         to: "/proprietes",
-        search: { transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"] as ("RENTAL_LONG" | "RENTAL_SHORT")[] },
+        search: {
+          transactionTypes: ["RENTAL_LONG", "RENTAL_SHORT"] as ("RENTAL_LONG" | "RENTAL_SHORT")[],
+        },
       },
       { label: "Meublés", to: "/proprietes", search: { transactionType: "RENTAL_SHORT" } },
       { label: "Guide de la location", to: "/articles", search: { category: "LOCATION" } },
@@ -131,6 +133,7 @@ const NAV_SECTIONS = [
 ] as const;
 
 export function Header({ solid = false }: { solid?: boolean }) {
+  const navigationId = useId();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
@@ -198,22 +201,37 @@ export function Header({ solid = false }: { solid?: boolean }) {
           : "bg-transparent",
       )}
     >
-      <div className="section-shell flex h-18 items-center gap-4 py-3">
+      <div className="section-shell flex h-18 items-center gap-2 py-3 sm:gap-4">
         <Link to="/" className="flex shrink-0 items-center" aria-label="AgenceRose — accueil">
-          <Logo inverted={onDark} compact version="v2" />
+          <Logo
+            inverted={onDark}
+            compact
+            version="v2"
+            className="h-10 w-[120px] sm:h-12 sm:w-[152px]"
+          />
         </Link>
 
         <nav
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 xl:flex"
           aria-label={t("nav.main")}
           onMouseLeave={() => setActiveMenu(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              const trigger = event.currentTarget.querySelector<HTMLButtonElement>(
+                "button[aria-expanded=true]",
+              );
+              setActiveMenu(null);
+              trigger?.focus();
+              event.stopPropagation();
+            }
+          }}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
               setActiveMenu(null);
             }
           }}
         >
-          {NAV_SECTIONS.map((section) => (
+          {NAV_SECTIONS.map((section, index) => (
             <div
               key={section.label}
               className="relative"
@@ -222,7 +240,8 @@ export function Header({ solid = false }: { solid?: boolean }) {
               <button
                 type="button"
                 aria-expanded={activeMenu === section.label}
-                onFocus={() => setActiveMenu(section.label)}
+                aria-controls={`${navigationId}-${index}`}
+                onClick={() => setActiveMenu(section.label)}
                 className={cn(
                   "group inline-flex items-center gap-1 rounded-full px-3 py-2 text-[12px] font-bold tracking-[0.08em] transition-colors",
                   onDark
@@ -235,7 +254,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
               </button>
 
               {activeMenu === section.label ? (
-                <div className="absolute left-1/2 top-full z-50 w-[min(88vw,21rem)] -translate-x-1/2 pt-3">
+                <div
+                  id={`${navigationId}-${index}`}
+                  className="absolute left-1/2 top-full z-50 w-[min(88vw,21rem)] -translate-x-1/2 pt-3"
+                >
                   <div className="rounded-2xl border border-border/80 bg-popover p-2 text-popover-foreground shadow-[var(--shadow-lift)]">
                     <p className="px-3 pb-2 pt-1 text-[10px] font-bold tracking-[0.16em] text-primary">
                       {navLabel(section.label)}
@@ -281,14 +303,14 @@ export function Header({ solid = false }: { solid?: boolean }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5 xl:ml-0">
-          <LanguageSwitch inverted={onDark} />
+          <LanguageSwitch inverted={onDark} className="hidden sm:flex" />
           <ThemeToggle inverted={onDark} />
 
           {!isInternalUser ? (
             <Button
               variant="ghost"
               size="iconSm"
-              aria-label={`Favoris (${favorites.length})`}
+              aria-label={`${t("nav.favorites")} (${favorites.length})`}
               onClick={() => requireAuth(() => navigate({ to: "/favoris" }))}
               className={cn(
                 "relative hidden sm:inline-flex",
@@ -309,7 +331,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             <Button
               variant={onDark ? "onDark" : "outline"}
               size="sm"
-              className="hidden sm:inline-flex"
+              className="hidden md:inline-flex"
               onClick={goToWorkspace}
             >
               <Building2 />
@@ -336,7 +358,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       "ml-1 flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 transition-colors",
                       onDark ? "hover:bg-ink-foreground/15" : "hover:bg-accent",
                     )}
-                    aria-label={t("nav.menu")}
+                    aria-label={t("nav.myAccount")}
                   >
                     <span className="grid size-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
                       {user.initials}
@@ -438,7 +460,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
             </SheetTrigger>
             <SheetContent side="right" className="w-[88vw] max-w-sm border-l p-0">
               <SheetTitle className="sr-only">{t("nav.menu")}</SheetTitle>
-              <div className="flex h-full flex-col">
+              <div className="flex h-dvh flex-col">
                 <div className="border-b border-border p-5">
                   <Link
                     to="/"
@@ -449,7 +471,7 @@ export function Header({ solid = false }: { solid?: boolean }) {
                     <Logo compact version="v2" />
                   </Link>
                 </div>
-                <nav className="flex-1 overflow-y-auto p-3" aria-label={t("nav.mobile")}>
+                <nav className="min-h-0 flex-1 overflow-y-auto p-3" aria-label={t("nav.mobile")}>
                   {NAV_SECTIONS.map((section) => (
                     <div key={section.label} className="border-b border-border/70 last:border-b-0">
                       <button
@@ -510,6 +532,10 @@ export function Header({ solid = false }: { solid?: boolean }) {
                   ))}
                 </nav>
                 <div className="space-y-2 border-t border-border p-4">
+                  <div className="flex items-center justify-between pb-2 sm:hidden">
+                    <span className="text-sm text-muted-foreground">{t("common.language")}</span>
+                    <LanguageSwitch />
+                  </div>
                   {!user ? (
                     <>
                       <Button
@@ -546,7 +572,11 @@ export function Header({ solid = false }: { solid?: boolean }) {
                       }}
                     >
                       <Building2 />
-                      {isAdmin ? t("nav.administration") : user.isInternal ? t("nav.crm") : t("nav.agency")}
+                      {isAdmin
+                        ? t("nav.administration")
+                        : user.isInternal
+                          ? t("nav.crm")
+                          : t("nav.agency")}
                     </Button>
                   ) : null}
                   {isInternalUser ? (

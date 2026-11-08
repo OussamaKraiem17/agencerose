@@ -6,6 +6,8 @@ import { AgencyLayout } from "@/routes/_agency";
 import { getAccessToken, getAgencyContext, getCurrentUser } from "@/lib/api";
 import { useApp } from "@/context/app-context";
 import { renderWithRouter } from "./support/render";
+import { useState } from "react";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("@/context/app-context", () => ({ useApp: vi.fn() }));
 vi.mock("@/lib/api", () => ({
@@ -26,6 +28,9 @@ vi.mock("@/features/agency/components/AppSidebar", () => ({
 }));
 vi.mock("@/features/agency/components/Topbar", () => ({
   Topbar: () => <header>Agency topbar</header>,
+}));
+vi.mock("@/components/ui/sidebar", () => ({
+  SidebarProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
 const mockedUseApp = vi.mocked(useApp);
@@ -62,5 +67,26 @@ describe("workspace guards", () => {
     renderWithRouter(<AgencyLayout />);
 
     expect(await screen.findByText(/Impossible de charger votre agence/i)).toBeInTheDocument();
+  });
+
+  it("loads the agency header after the session is restored on a direct page visit", async () => {
+    mockedGetAgencyContext.mockResolvedValue({ agency: {}, member: {}, quotas: {} } as never);
+    function RestoredSession() {
+      const [restored, setRestored] = useState(false);
+      mockedUseApp.mockReturnValue({ isAuthLoading: !restored, openAuth: vi.fn() } as never);
+      mockedGetAccessToken.mockReturnValue(restored ? "restored-token" : null);
+      return (
+        <>
+          <button onClick={() => setRestored(true)}>Restore session</button>
+          <AgencyLayout />
+        </>
+      );
+    }
+    renderWithRouter(<RestoredSession />);
+    expect(await screen.findByText(/Chargement de votre espace agence/)).toBeInTheDocument();
+    expect(mockedGetAgencyContext).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Restore session" }));
+    expect(await screen.findByText("Agency topbar")).toBeInTheDocument();
+    expect(mockedGetAgencyContext).toHaveBeenCalledOnce();
   });
 });

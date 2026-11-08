@@ -8,6 +8,7 @@ import { StepDescription } from "@/components/listing/steps/StepDescription";
 import { StepEnergie } from "@/components/listing/steps/StepEnergie";
 import { StepPhotos } from "@/components/listing/steps/StepPhotos";
 import { StepPrix } from "@/components/listing/steps/StepPrix";
+import { getListingPricePayload } from "@/data/listing";
 import { StepType } from "@/components/listing/steps/StepType";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_LISTING_DRAFT, getListingValidationIssues, getPropertyCharacteristics, sanitizePropertyCharacteristics, type ListingDraft, type ListingDocument } from "@/data/listing";
@@ -23,7 +24,7 @@ function buildPayload(draft: ListingDraft): PropertyDraftPayload & { reference: 
   const environmentAmenities = Object.entries(draft.features).filter(([, enabled]) => enabled).map(([name]) => name);
   return {
     reference: `CRM-${Date.now()}`, title: draft.title.trim(), description: [draft.description.trim(), draft.highlights.trim()].filter(Boolean).join("\n\n"),
-    type: PROPERTY_TYPE_MAP[draft.propertyType] ?? "OTHER", transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE", price: draft.price ?? 0,
+    type: PROPERTY_TYPE_MAP[draft.propertyType] ?? "OTHER", transactionType: draft.transaction === "location" ? "RENTAL_LONG" : "SALE", ...getListingPricePayload(draft),
     ...(draft.transaction === "location" ? { pricePeriod: "monthly" } : {}), negotiable: Boolean(draft.negotiable), virtualTour: Boolean(draft.virtualTour), availableImmediately: Boolean(draft.availableImmediately), hidePrice: Boolean(draft.hidePrice),
     energyClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport ? draft.energy : null, gesClass: getPropertyCharacteristics(draft.propertyType).hasEnergyReport ? draft.ges : null, currency: "USD",
     surfaceArea: characteristics.surfaceArea, bedrooms: characteristics.bedrooms, bathrooms: characteristics.bathrooms, yearBuilt: characteristics.yearBuilt,

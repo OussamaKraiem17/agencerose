@@ -30,7 +30,7 @@ const filters: Array<{ value: StatusFilter; label: string }> = [
 const money = (value: number | string | null | undefined, currency: "USD" | "CDF") =>
   value == null
     ? "-"
-    : new Intl.NumberFormat("fr-FR", {
+    : new Intl.NumberFormat("en-US", {
         style: "currency",
         currency,
         maximumFractionDigits: 0,

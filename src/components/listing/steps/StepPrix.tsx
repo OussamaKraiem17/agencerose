@@ -1,10 +1,14 @@
 import { SectionCard } from "@/components/listing/SectionCard";
-import { InputCard, SwitchCard } from "@/components/listing/InputCard";
+import { SwitchCard } from "@/components/listing/InputCard";
 import type { ListingDraft } from "@/data/listing";
+import { PropertyPriceFields } from "@/components/listing/PropertyPriceFields";
 
 interface StepPrixProps {
   transaction: "vente" | "location";
   price?: number | undefined;
+  priceType?: "FIXED" | "RANGE" | undefined;
+  priceMin?: number | undefined;
+  priceMax?: number | undefined;
   negotiable?: boolean | undefined;
   virtualTour?: boolean | undefined;
   availableImmediately?: boolean | undefined;
@@ -13,7 +17,14 @@ interface StepPrixProps {
     next: Partial<
       Pick<
         ListingDraft,
-        "price" | "negotiable" | "virtualTour" | "availableImmediately" | "hidePrice"
+        | "price"
+        | "priceType"
+        | "priceMin"
+        | "priceMax"
+        | "negotiable"
+        | "virtualTour"
+        | "availableImmediately"
+        | "hidePrice"
       >
     >,
   ) => void;
@@ -22,6 +33,9 @@ interface StepPrixProps {
 export function StepPrix({
   transaction,
   price,
+  priceType = "FIXED",
+  priceMin,
+  priceMax,
   negotiable,
   virtualTour,
   availableImmediately,
@@ -40,18 +54,15 @@ export function StepPrix({
             : "Un prix cohérent multiplie les contacts."
         }
       >
-        <div className="max-w-md">
-          <InputCard
-            label={isRental ? "Charge mensuelle" : "Prix"}
-            placeholder={isRental ? "1 200" : "285 000"}
-            suffix="$"
-            type="number"
-            value={price ?? ""}
-            onChange={(event) =>
-              onChange({ price: event.target.value ? Number(event.target.value) : undefined })
-            }
-          />
-        </div>
+        <PropertyPriceFields
+          transaction={transaction}
+          price={price}
+          priceType={priceType}
+          priceMin={priceMin}
+          priceMax={priceMax}
+          hidePrice={hidePrice ?? false}
+          onChange={onChange}
+        />
       </SectionCard>
 
       <SectionCard title="Conditions">
@@ -73,12 +84,6 @@ export function StepPrix({
             description="Sans délai de préavis"
             checked={availableImmediately ?? false}
             onCheckedChange={(value) => onChange({ availableImmediately: value })}
-          />
-          <SwitchCard
-            label={isRental ? "Masquer la charge" : "Masquer le prix"}
-            description="Montant communiqué sur demande"
-            checked={hidePrice ?? false}
-            onCheckedChange={(value) => onChange({ hidePrice: value })}
           />
         </div>
       </SectionCard>

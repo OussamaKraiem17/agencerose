@@ -1,3 +1,4 @@
+import { formatPropertyPrice } from "@/lib/format";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -56,12 +57,7 @@ const statusLabels: Record<string, string> = {
   SUSPENDED: "Suspendu",
   ARCHIVED: "Archivé",
 };
-const money = (property: AgencyProperty) =>
-  new Intl.NumberFormat("fr-FR", {
-    style: "currency",
-    currency: property.currency,
-    maximumFractionDigits: 0,
-  }).format(Number(property.price));
+const money = (property: AgencyProperty) => formatPropertyPrice(property, "fr", true);
 
 function AnnoncesPage() {
   const client = useQueryClient();

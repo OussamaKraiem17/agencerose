@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getAdminDashboard, getCurrentUser } from "@/lib/api";
 import logoRed from "@/assets/brand/logo-red.png";
 import logoWhite from "@/assets/brand/logo-white.png";
+import { cn } from "@/lib/utils";
 
 type Item = {
   to: string;
@@ -80,7 +81,7 @@ const groupes: { titre: string; items: Item[] }[] = [
   },
 ];
 
-export function AdminSidebar() {
+export function AdminSidebar({ mobile = false }: { mobile?: boolean }) {
   const dashboard = useQuery({
     queryKey: ["admin", "sidebar-dashboard"],
     queryFn: () => getAdminDashboard(30),
@@ -93,8 +94,13 @@ export function AdminSidebar() {
   });
   const pending = dashboard.data?.properties.pending ?? 0;
   return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-      <div className="flex items-center gap-2.5 px-4 py-4">
+    <aside
+      className={cn(
+        "flex-col border-r border-sidebar-border bg-sidebar",
+        mobile ? "flex h-full w-full" : "sticky top-0 hidden h-dvh w-64 shrink-0 lg:flex",
+      )}
+    >
+      <div className={cn("flex items-center gap-2.5 px-4 py-4", mobile && "pr-12")}>
         <Link to="/" className="flex items-center" aria-label="AgenceRose — accueil">
           <img
             src={logoRed}
@@ -121,7 +127,10 @@ export function AdminSidebar() {
         </span>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-6">
+      <nav
+        aria-label="Navigation administration"
+        className="min-h-0 flex-1 overflow-y-auto px-2 pb-6"
+      >
         {groupes.map((g) => (
           <div key={g.titre} className="mb-3">
             <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">

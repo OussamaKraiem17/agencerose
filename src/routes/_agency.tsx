@@ -5,19 +5,21 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/features/agency/components/AppSidebar";
 import { Topbar } from "@/features/agency/components/Topbar";
 import { getAccessToken, getAgencyContext } from "@/lib/api";
+import { useApp } from "@/context/app-context";
 
 export const Route = createFileRoute("/_agency")({
   component: AgencyLayout,
 });
 
 export function AgencyLayout() {
+  const { isAuthLoading } = useApp();
   const context = useQuery({
     queryKey: ["agency", "context"],
     queryFn: getAgencyContext,
-    enabled: Boolean(getAccessToken()),
+    enabled: !isAuthLoading && Boolean(getAccessToken()),
   });
 
-  if (context.isLoading) {
+  if (isAuthLoading || context.isLoading) {
     return (
       <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">
         Chargement de votre espace agence…

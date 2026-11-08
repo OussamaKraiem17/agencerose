@@ -13,7 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { Property } from "@/lib/api";
-import { formatPrice } from "@/lib/format";
+import { formatPropertyPrice } from "@/lib/format";
 import { useApp } from "@/context/app-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,7 @@ export function PropertyCard({
       <div className="flex flex-col p-5">
         <div className="flex items-start justify-between gap-3">
           <p className="font-display text-xl font-extrabold tracking-tight">
-            {formatPrice(property.price, property.transaction, language)}
+            {formatPropertyPrice(property, language)}
           </p>
           <span className="shrink-0 rounded-lg bg-accent px-2 py-1 text-[11px] font-bold text-accent-foreground">
             {t(PROPERTY_TYPE_KEYS[property.type])}

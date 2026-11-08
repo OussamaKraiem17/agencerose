@@ -1,3 +1,4 @@
+import { formatPropertyPrice } from "@/lib/format";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -15,7 +16,7 @@ export const Route = createFileRoute("/_crm/crm/biens-archives")({
 });
 
 function money(property: ArchivedCrmProperty) {
-  return new Intl.NumberFormat("fr-FR", { style: "currency", currency: property.currency, maximumFractionDigits: 0 }).format(Number(property.price));
+  return formatPropertyPrice(property, "fr", true);
 }
 
 function publisher(property: ArchivedCrmProperty) {

@@ -14,7 +14,7 @@ import {
   MapPin,
 } from "lucide-react";
 import type { Property } from "@/lib/api";
-import { formatPrice } from "@/lib/format";
+import { formatPropertyPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/context/app-context";
 import { Button } from "@/components/ui/button";
@@ -143,12 +143,12 @@ export function PropertyMap({
         el.type = "button";
         el.className =
           "rounded-full border border-white bg-white px-3 py-1.5 text-xs font-bold text-slate-900 shadow-lg transition-transform hover:scale-105";
-        el.textContent = formatPrice(property.price, property.transaction, language)
+        el.textContent = formatPropertyPrice(property, language)
           .replace(" /mois", "")
           .replace(" /month", "");
         el.setAttribute(
           "aria-label",
-          `${property.title} — ${formatPrice(property.price, property.transaction, language)}`,
+          `${property.title} — ${formatPropertyPrice(property, language)}`,
         );
         el.addEventListener("mouseenter", () => onHoverProperty?.(property.id));
         el.addEventListener("mouseleave", () => onHoverProperty?.(null));
@@ -268,7 +268,7 @@ export function PropertyMap({
             </div>
             <div className="p-4">
               <p className="font-display text-lg font-extrabold">
-                {formatPrice(selected.price, selected.transaction, language)}
+                {formatPropertyPrice(selected, language)}
               </p>
               <p className="mt-0.5 line-clamp-1 text-sm font-semibold">{selected.title}</p>
               <div className="mt-2 flex items-center gap-4 text-xs font-semibold text-muted-foreground">

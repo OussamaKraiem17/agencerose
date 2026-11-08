@@ -111,7 +111,7 @@ export function StatusBadge({
   );
 }
 
-export const usd = (n: number) => "$" + n.toLocaleString("fr-FR", { maximumFractionDigits: 0 });
+export const usd = (n: number) => "$" + n.toLocaleString("en-US", { maximumFractionDigits: 0 });
 
 export const dateFr = (iso: string) => {
   if (!iso || iso === "—") return "—";

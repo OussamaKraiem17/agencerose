@@ -1,4 +1,5 @@
 import placeholderImage from "@/assets/hero.jpg";
+import type { PropertyPricing } from "@/lib/format";
 import {
   AuthSessionState,
   isDefinitiveAuthFailure,
@@ -36,13 +37,13 @@ export type PropertyType =
 
 export type Transaction = "vente" | "location" | "Neuf" | "Commercial";
 
-export interface Property {
+export interface Property extends PropertyPricing {
   id: string;
   reference: string;
   title: string;
   transaction: Transaction;
   type: PropertyType;
-  price: number;
+  price: number | null;
   surface: number;
   rooms: number;
   bedrooms: number;
@@ -168,13 +169,13 @@ const typeMap: Record<string, PropertyType> = {
   OTHER: "Autre",
 };
 
-type RawProperty = {
+type RawProperty = PropertyPricing & {
   id: string;
   reference?: string;
   title?: string;
   transactionType?: string;
   type?: string;
-  price?: number | string;
+  price?: number | string | null;
   surfaceArea?: number | string | null;
   landArea?: number | string | null;
   bedrooms?: number | null;
@@ -257,7 +258,7 @@ function normalizeAddress(raw: RawProperty) {
 }
 
 export function normalizeProperty(raw: RawProperty): Property {
-  const price = Number(raw.price ?? 0);
+  const price = raw.hidePrice || raw.price == null ? null : Number(raw.price);
   const surface =
     raw.surfaceArea != null
       ? Number(raw.surfaceArea)
@@ -304,6 +305,9 @@ export function normalizeProperty(raw: RawProperty): Property {
     transaction: raw.transactionType ? (transactionMap[raw.transactionType] ?? "vente") : "vente",
     type: raw.type ? (typeMap[raw.type] ?? "Autre") : "Autre",
     price,
+    priceType: raw.priceType ?? "FIXED",
+    priceMin: raw.hidePrice || raw.priceMin == null ? null : Number(raw.priceMin),
+    priceMax: raw.hidePrice || raw.priceMax == null ? null : Number(raw.priceMax),
     surface,
     rooms,
     bedrooms,
@@ -1006,7 +1010,7 @@ export type AgencyInvitationDetails = {
   agency: { id: string; name: string; logoUrl?: string | null };
 };
 
-export type AgencyProperty = {
+export type AgencyProperty = PropertyPricing & {
   id: string;
   reference: string;
   title: string;
@@ -1273,7 +1277,7 @@ export function deleteInternalCrmClient(id: string) {
   });
 }
 
-export type ArchivedCrmProperty = {
+export type ArchivedCrmProperty = PropertyPricing & {
   id: string;
   reference: string;
   title: string;
@@ -1315,7 +1319,7 @@ export function restoreArchivedCrmProperty(id: string) {
   );
 }
 
-export type InternalCrmOwnerProperty = {
+export type InternalCrmOwnerProperty = PropertyPricing & {
   id: string;
   reference: string;
   title: string;
@@ -1376,7 +1380,7 @@ export function createInternalCrmOwner(payload: CreateInternalCrmOwnerPayload) {
   });
 }
 
-export type MatchingProperty = {
+export type MatchingProperty = PropertyPricing & {
   id: string;
   reference: string;
   title: string;
@@ -2038,7 +2042,7 @@ export async function logoutUser() {
   }
 }
 
-export type PropertyDraftPayload = {
+export type PropertyDraftPayload = PropertyPricing & {
   reference: string;
   title: string;
   description?: string;
@@ -2135,6 +2139,28 @@ export async function createCrmPublishedProperty(
   });
 }
 
+export async function getCrmProperties(params: { page?: number; limit?: number } = {}) {
+  const url = new URL(`${apiUrl}/crm/internal/properties`);
+  if (params.page != null) url.searchParams.set("page", String(params.page));
+  if (params.limit != null) url.searchParams.set("limit", String(params.limit));
+  const result = await authFetch<{
+    items: RawProperty[];
+    total: number;
+    page: number;
+    limit: number;
+  }>(url.toString());
+  return {
+    ...result,
+    items: result.items.map((raw): Property => ({
+      ...normalizeProperty(raw),
+      // Restore amounts only for this authenticated internal response.
+      price: raw.price == null ? null : Number(raw.price),
+      priceMin: raw.priceMin == null ? null : Number(raw.priceMin),
+      priceMax: raw.priceMax == null ? null : Number(raw.priceMax),
+    })),
+  };
+}
+
 export function updateCrmProperty(propertyId: string, payload: Record<string, unknown>) {
   const id = requirePropertyId(propertyId);
   return authFetch<PropertyDraftDetails>(`${apiUrl}/crm/internal/properties/${id}`, {
@@ -2188,7 +2214,7 @@ export type MyPropertyStatus =
   | "SUSPENDED"
   | "ARCHIVED";
 
-export type MyPropertyListing = {
+export type MyPropertyListing = PropertyPricing & {
   id: string;
   reference: string;
   title: string;
@@ -3128,7 +3154,7 @@ export function acceptInternalStaffInvitation(
   }).then((response) => parseApiResponse<InternalStaffMember>(response));
 }
 
-export type AdminPropertySubmission = {
+export type AdminPropertySubmission = PropertyPricing & {
   id: string;
   reference: string;
   title: string;

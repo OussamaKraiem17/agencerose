@@ -49,7 +49,7 @@ export function AppSidebar({
   subscription?: AgencyContext["subscription"];
   quotas?: AgencyContext["quotas"];
 }) {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (r) => r.location.pathname });
 
@@ -107,7 +107,13 @@ export function AppSidebar({
                   return (
                     <SidebarMenuItem key={item.url}>
                       <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                        <Link to={item.url} className="transition-smooth">
+                        <Link
+                          to={item.url}
+                          className="transition-smooth"
+                          onClick={() => {
+                            if (isMobile) setOpenMobile(false);
+                          }}
+                        >
                           <item.icon className="size-4" />
                           {!collapsed && (
                             <>
