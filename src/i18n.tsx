@@ -1268,9 +1268,11 @@ function translateStaticDom(language: SiteLanguage) {
     if (!originalText.has(node)) {
       originalText.set(
         node,
-        reverseStaticTranslations.get(source) ??
-          normalizedReverseStaticTranslations.get(normalizeStaticText(source)) ??
-          source,
+        language === "fr"
+          ? source
+          : (reverseStaticTranslations.get(source) ??
+            normalizedReverseStaticTranslations.get(normalizeStaticText(source)) ??
+            source),
       );
     }
     const original = originalText.get(node) ?? source;
@@ -1281,7 +1283,11 @@ function translateStaticDom(language: SiteLanguage) {
         : original;
     const leading = original.match(/^\s*/)?.[0] ?? "";
     const trailing = original.match(/\s*$/)?.[0] ?? "";
-    const translated = translatedValue ? `${leading}${translatedValue}${trailing}` : undefined;
+    const translated = translatedValue
+      ? language === "fr"
+        ? translatedValue
+        : `${leading}${translatedValue.trim()}${trailing}`
+      : undefined;
     if (translated && current !== translated) node.nodeValue = translated;
   }
 }

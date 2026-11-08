@@ -55,7 +55,7 @@ export function PropertyPriceFields({
         </Label>
       </RadioGroup>
       {priceType === "FIXED" ? (
-        <div className="max-w-md">
+        <div key="fixed" className="max-w-md">
           <InputCard
             label={isRental ? "Charge mensuelle" : "Prix"}
             placeholder={isRental ? "1200" : "400000"}
@@ -68,7 +68,7 @@ export function PropertyPriceFields({
           />
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div key="range" className="grid gap-4 sm:grid-cols-2">
           <InputCard
             label="Prix minimum"
             suffix={currency === "CDF" ? "CDF" : "$"}
